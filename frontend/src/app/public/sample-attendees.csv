@@ -1,0 +1,21 @@
+Email,First Name,Last Name,Phone,Location,Source,Tags,Gender
+john.doe@example.com,John,Doe,+1234567890,New York,Website,VIP|Premium,Male
+jane.smith@example.com,Jane,Smith,+1987654321,Los Angeles,Facebook,Regular,Female
+bob.wilson@example.com,Bob,Wilson,+1122334455,Chicago,LinkedIn,New,Male
+alice.brown@example.com,Alice,Brown,+1555666777,Miami,Instagram,Premium,Female
+charlie.davis@example.com,Charlie,Davis,+1999888777,Seattle,Google Ads,VIP,Male
+diana.moore@example.com,Diana,Moore,+1333444555,Boston,Referral,Regular,Female
+edward.taylor@example.com,Edward,Taylor,+1777888999,Austin,Direct,New|VIP,Male
+fiona.anderson@example.com,Fiona,Anderson,+1444555666,Denver,Twitter,Premium,Female
+george.thomas@example.com,George,Thomas,+1666777888,Portland,Email Campaign,Regular,Male
+hannah.jackson@example.com,Hannah,Jackson,+1888999000,Phoenix,Partnership,VIP|Premium,Female
+ian.white@example.com,Ian,White,+1222333444,Dallas,Website,New,Male
+julia.harris@example.com,Julia,Harris,+1555777999,Houston,Facebook,Regular,Female
+kevin.martin@example.com,Kevin,Martin,+1333555777,San Diego,LinkedIn,Premium,Male
+laura.thompson@example.com,Laura,Thompson,+1999111333,Atlanta,Instagram,VIP,Female
+michael.garcia@example.com,Michael,Garcia,+1444666888,Detroit,Google Ads,New,Male
+nancy.martinez@example.com,Nancy,Martinez,+1777999111,Nashville,Referral,Regular,Female
+oliver.robinson@example.com,Oliver,Robinson,+1666888000,Orlando,Direct,Premium,Male
+patricia.clark@example.com,Patricia,Clark,+1222444666,Tampa,Twitter,VIP,Female
+quinn.rodriguez@example.com,Quinn,Rodriguez,+1888000222,Charlotte,Email Campaign,New,Male
+rachel.lewis@example.com,Rachel,Lewis,+1111333555,Indianapolis,Partnership,Regular|Premium,Female

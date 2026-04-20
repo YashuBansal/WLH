@@ -1,0 +1,476 @@
+              <div className="w-full max-w-7xl mx-auto">
+                {/* Top Buttons Row - Swap Columns, Import, and Sub-tabs */}
+                <div className="flex items-center justify-between gap-3 mb-4">
+                  {/* Left Side - Swap Columns and Import */}
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setShowSwapModal(true)}
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-lg transition-all duration-300 hover:shadow-md"
+                      style={{
+                        backgroundColor: '#22B573',
+                        color: 'white',
+                        fontFamily: 'Inter, sans-serif',
+                        fontSize: '14px',
+                        fontWeight: 600,
+                        textAlign: 'center'
+                      }}
+                    >
+                      Swap Columns
+                    </button>
+                    <button
+                      onClick={() => setShowImportModal(true)}
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-lg transition-all duration-300 hover:shadow-md"
+                      style={{
+                        backgroundColor: '#22B573',
+                        color: 'white',
+                        fontFamily: 'Inter, sans-serif',
+                        fontSize: '14px',
+                        fontWeight: 600,
+                        textAlign: 'center'
+                      }}
+                    >
+                      <Upload className="w-4 h-4" />
+                      Import
+                    </button>
+                  </div>
+
+                  {/* Right Side - Sub-tabs: ATTENDEES, PULLBACKS, REQUESTS */}
+                  <div className="flex items-center gap-1">
+                    <button
+                      className="px-5 py-2 transition-all duration-300 relative"
+                      style={{
+                        fontFamily: 'Inter, sans-serif',
+                        fontSize: '14px',
+                        fontWeight: 700,
+                        color: '#3b82f6',
+                        borderBottom: '2px solid #3b82f6',
+                        textAlign: 'center'
+                      }}
+                    >
+                      ATTENDEES
+                    </button>
+                    <button
+                      className="px-5 py-2 transition-all duration-300 relative flex items-center gap-2"
+                      style={{
+                        fontFamily: 'Inter, sans-serif',
+                        fontSize: '14px',
+                        fontWeight: 600,
+                        color: theme === 'dark' ? '#94a3b8' : '#64748b',
+                        borderBottom: '2px solid transparent',
+                        textAlign: 'center'
+                      }}
+                    >
+                      PULLBACKS
+                      <span
+                        className="px-2 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor: theme === 'dark' ? '#374151' : '#e5e7eb',
+                          color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
+                          fontFamily: 'Inter, sans-serif',
+                          fontSize: '12px',
+                          fontWeight: 700
+                        }}
+                      >
+                        0
+                      </span>
+                    </button>
+                    <button
+                      className="px-5 py-2 transition-all duration-300 relative flex items-center gap-2"
+                      style={{
+                        fontFamily: 'Inter, sans-serif',
+                        fontSize: '14px',
+                        fontWeight: 600,
+                        color: theme === 'dark' ? '#94a3b8' : '#64748b',
+                        borderBottom: '2px solid transparent',
+                        textAlign: 'center'
+                      }}
+                    >
+                      REQUESTS
+                      <span
+                        className="px-2 py-0.5 rounded-full"
+                        style={{
+                          backgroundColor: theme === 'dark' ? '#374151' : '#e5e7eb',
+                          color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
+                          fontFamily: 'Inter, sans-serif',
+                          fontSize: '12px',
+                          fontWeight: 700
+                        }}
+                      >
+                        0
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Scrollable Container */}
+                <div
+                  className={isFullScreen ? "fixed inset-0 z-50 rounded-none" : "rounded-lg border"}
+                  style={{
+                    backgroundColor: theme === 'dark' ? '#1f2937' : 'white',
+                    borderColor: isFullScreen ? 'transparent' : (theme === 'dark' ? '#374151' : '#e5e7eb'),
+                    minHeight: isFullScreen ? '100vh' : '750px',
+                    display: 'flex',
+                    flexDirection: 'column'
+                  }}
+                >
+                  {/* Controls Section - Above Table */}
+                  <div className="p-6 border-b" style={{ borderColor: theme === 'dark' ? '#374151' : '#e5e7eb' }}>
+                    {/* Title and Total Records */}
+                    <div className="flex items-center justify-between mb-4">
+                      <h3
+                        style={{
+                          fontFamily: 'Inter, sans-serif',
+                          fontSize: '20px',
+                          fontWeight: 700,
+                          color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
+                        }}
+                      >
+                        Sales Leads Table
+                      </h3>
+                      <div className="flex items-center gap-3">
+                        <span
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '14px',
+                            fontWeight: 600,
+                            color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
+                          }}
+                        >
+                          {sortedAttendees.length === attendeesData.length ? (
+                            <>Total Records: <span style={{ color: '#3b82f6' }}>{attendeesData.length}</span></>
+                          ) : (
+                            <>
+                              Showing <span style={{ color: '#22B573' }}>{sortedAttendees.length}</span> of <span style={{ color: '#3b82f6' }}>{attendeesData.length}</span> records
+                            </>
+                          )}
+                        </span>
+                        {!isFullScreen ? (
+                          <button
+                            onClick={() => setIsFullScreen(true)}
+                            className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                            style={{ color: theme === 'dark' ? '#94a3b8' : '#64748b' }}
+                            title="Full Screen"
+                          >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l5-5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                            </svg>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => setIsFullScreen(false)}
+                            className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                            style={{ color: theme === 'dark' ? '#94a3b8' : '#64748b' }}
+                            title="Exit Full Screen"
+                          >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                          </button>
+                        )}
+                        <button
+                          onClick={handleResetColumnWidths}
+                          className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                          style={{ color: theme === 'dark' ? '#94a3b8' : '#64748b' }}
+                          title="Reset Column Widths (Excel-style)"
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                          </svg>
+                        </button>
+                        <button
+                          onClick={handleOpenColumnCustomizer}
+                          className="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                          style={{ color: theme === 'dark' ? '#94a3b8' : '#64748b' }}
+                          title="Customize Columns"
+                        >
+                          <Settings2 className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Filters Row */}
+                    <div className="flex items-center justify-between gap-4">
+                      {/* Left Side - Dropdowns */}
+                      <div className="flex items-center gap-3">
+                        {/* Activity Dropdown */}
+                        <div className="flex flex-col gap-1">
+                          <label
+                            style={{
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              color: '#64748b'
+                            }}
+                          >
+                            Activity
+                          </label>
+                          <select
+                            className="px-4 py-2 rounded-lg border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            style={{
+                              backgroundColor: theme === 'dark' ? '#374151' : '#f9fafb',
+                              borderColor: theme === 'dark' ? '#4b5563' : '#e5e7eb',
+                              color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '14px',
+                              fontWeight: 500,
+                              minWidth: '120px'
+                            }}
+                          >
+                            <option>All</option>
+                            <option>Active</option>
+                            <option>Inactive</option>
+                          </select>
+                        </div>
+
+                        {/* Assignment Dropdown */}
+                        <div className="flex flex-col gap-1">
+                          <label
+                            style={{
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              color: '#64748b'
+                            }}
+                          >
+                            Assignment
+                          </label>
+                          <select
+                            className="px-4 py-2 rounded-lg border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            style={{
+                              backgroundColor: theme === 'dark' ? '#374151' : '#f9fafb',
+                              borderColor: theme === 'dark' ? '#4b5563' : '#e5e7eb',
+                              color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '14px',
+                              fontWeight: 500,
+                              minWidth: '120px'
+                            }}
+                          >
+                            <option>All</option>
+                            <option>Assigned</option>
+                            <option>Unassigned</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Right Side - Buttons */}
+                      <div className="flex items-center gap-3 justify-between flex-1">
+                        {/* Left Side - Reset Filters */}
+                        <div>
+                          {activeFiltersCount > 0 && (
+                            <button
+                              onClick={handleResetFilters}
+                              className="flex items-center gap-2 px-5 py-2.5 rounded-lg border-2 transition-all duration-300 hover:shadow-md"
+                              style={{
+                                borderColor: '#ef4444',
+                                color: '#ef4444',
+                                fontFamily: 'Inter, sans-serif',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                backgroundColor: theme === 'dark' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(239, 68, 68, 0.05)',
+                                textAlign: 'center'
+                              }}
+                            >
+                              <RotateCcw className="w-4 h-4" />
+                              Reset Filters
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Right Side - Preset & Filters Buttons */}
+                        <div className="flex items-center gap-3">
+                          {/* Presets Button */}
+                          <div className="relative" ref={presetDropdownRef}>
+                            <button
+                              onClick={() => setIsPresetDropdownOpen(!isPresetDropdownOpen)}
+                              className="flex items-center gap-2 px-5 py-2.5 rounded-lg border-2 transition-all duration-300 hover:shadow-md"
+                              style={{
+                                borderColor: '#8b5cf6',
+                                color: '#8b5cf6',
+                                fontFamily: 'Inter, sans-serif',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                backgroundColor: theme === 'dark' ? 'rgba(139, 92, 246, 0.1)' : 'rgba(139, 92, 246, 0.05)',
+                                textAlign: 'center',
+                                position: 'relative'
+                              }}
+                            >
+                              <Star className="w-4 h-4" />
+                              Presets
+                            </button>
+                          </div>
+
+                          {/* Filters Button */}
+                          <button
+                            onClick={() => setShowFilters(true)}
+                            className="flex items-center gap-2 px-5 py-2.5 rounded-lg border-2 transition-all duration-300 hover:shadow-md relative"
+                            style={{
+                              borderColor: '#22B573',
+                              color: '#22B573',
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '14px',
+                              fontWeight: 600,
+                              backgroundColor: theme === 'dark' ? 'rgba(34, 181, 115, 0.1)' : 'rgba(34, 181, 115, 0.05)',
+                              textAlign: 'center'
+                            }}
+                          >
+                            <Search className="w-4 h-4" />
+                            Filters
+                            {activeFiltersCount > 0 && (
+                              <span
+                                className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full"
+                                style={{
+                                  backgroundColor: '#ef4444',
+                                  color: 'white',
+                                  fontFamily: 'Inter, sans-serif',
+                                  fontSize: '11px',
+                                  fontWeight: 700
+                                }}
+                              >
+                                {activeFiltersCount}
+                              </span>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Table Section */}
+                  <div className="flex-1 overflow-auto">
+                    <DynamicLeadsTable
+                      attendees={currentPageData}
+                      columnOrder={columnOrder}
+                      columnVisibility={columnVisibility}
+                      columnWidths={columnWidths}
+                      sortColumn={sortColumn}
+                      sortDirection={sortDirection}
+                      theme={theme}
+                      onSort={handleSort}
+                      onResize={handleResizeColumn}
+                      onDeleteClick={handleDeleteAttendee}
+                    />
+                  </div>
+
+                  {/* Pagination Section - Below Table */}
+                  <div className="p-6 border-t" style={{ borderColor: theme === 'dark' ? '#374151' : '#e5e7eb' }}>
+                    {/* Pagination Controls */}
+                    <div className="flex items-center justify-between">
+                      {/* Left Side - Items per Page */}
+                      <div className="flex items-center gap-2">
+                        <label
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '14px',
+                            fontWeight: 600,
+                            color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
+                          }}
+                        >
+                          Show:
+                        </label>
+                        <select
+                          value={itemsPerPage}
+                          onChange={(e) => {
+                            setItemsPerPage(Number(e.target.value));
+                            setCurrentPage(1);
+                          }}
+                          className="px-3 py-1.5 rounded-lg border transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          style={{
+                            backgroundColor: theme === 'dark' ? '#374151' : '#f9fafb',
+                            borderColor: theme === 'dark' ? '#4b5563' : '#e5e7eb',
+                            color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '14px',
+                            fontWeight: 500
+                          }}
+                        >
+                          <option value={10}>10</option>
+                          <option value={25}>25</option>
+                          <option value={50}>50</option>
+                          <option value={100}>100</option>
+                        </select>
+                        <span
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '14px',
+                            color: '#64748b'
+                          }}
+                        >
+                          Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, sortedAttendees.length)} of {sortedAttendees.length}
+                        </span>
+                      </div>
+
+                      {/* Right Side - Page Navigation */}
+                      <div className="flex items-center gap-2">
+                        <button
+                          disabled={currentPage === 1}
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '14px',
+                            fontWeight: 600,
+                            color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
+                            backgroundColor: 'transparent',
+                            textAlign: 'center',
+                            cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
+                            opacity: currentPage === 1 ? 0.5 : 1
+                          }}
+                          onClick={() => handlePageChange(currentPage - 1)}
+                        >
+                          < Previous
+                        </button>
+                        {getPageNumbers().map((page, index) => {
+                          if (page === '...') {
+                            return (
+                              <span
+                                key={`ellipsis-${index}`}
+                                style={{
+                                  fontFamily: 'Inter, sans-serif',
+                                  fontSize: '14px',
+                                  color: '#64748b',
+                                  padding: '6px 12px'
+                                }}
+                              >
+                                ...
+                              </span>
+                            );
+                          }
+                          return (
+                            <button
+                              key={page}
+                              onClick={() => handlePageChange(page as number)}
+                              style={{
+                                fontFamily: 'Inter, sans-serif',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                color: currentPage === page ? 'white' : (theme === 'dark' ? '#f1f5f9' : '#1e293b'),
+                                backgroundColor: currentPage === page ? '#22B573' : 'transparent',
+                                padding: '6px 12px',
+                                borderRadius: '6px',
+                                textAlign: 'center'
+                              }}
+                            >
+                              {page}
+                            </button>
+                          );
+                        })}
+                        <button
+                          disabled={currentPage === totalPages}
+                          style={{
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '14px',
+                            fontWeight: 600,
+                            color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
+                            backgroundColor: 'transparent',
+                            textAlign: 'center',
+                            cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
+                            opacity: currentPage === totalPages ? 0.5 : 1
+                          }}
+                          onClick={() => handlePageChange(currentPage + 1)}
+                        >
+                          Next >
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
