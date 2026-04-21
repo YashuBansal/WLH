@@ -1,7 +1,7 @@
-import { 
-  ChevronDown, Search, Loader2, Clock, PhoneForwarded, ThumbsUp, 
-  BellRing, CheckCircle2, PhoneOff, AlertCircle, 
-  ClipboardList, PhoneCall, Hourglass, ThumbsDown
+import {
+  ChevronDown, Search, Loader2, Clock, PhoneForwarded, ThumbsUp,
+  BellRing, CheckCircle2, PhoneOff, AlertCircle,
+  ClipboardList, PhoneCall, Hourglass, ThumbsDown, Calendar
 } from "lucide-react";
 import { Card } from "./ui/card";
 import { useState, useEffect } from "react";
@@ -36,10 +36,13 @@ const getIconConfig = (label: string, color: string) => {
 
 export function Dashboard({ isSidebarCollapsed, onNavigateToLogs, onNavigateToCalendar }: DashboardProps) {
   // 2. STATE MANAGEMENT
-  const [selectedWebinar, setSelectedWebinar] = useState("Select Webinar");
+  const [selectedWebinar, setSelectedWebinar] = useState("All");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [fromDate, setFromDate] = useState("18-04-2025");
-  const [toDate, setToDate] = useState("18-04-2026");
+
+  // Date format for input type="date" must be YYYY-MM-DD
+  const today = new Date().toISOString().split('T')[0];
+  const [fromDate, setFromDate] = useState(today);
+  const [toDate, setToDate] = useState(today);
 
   const [dashboardData, setDashboardData] = useState<DashboardApiData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -53,7 +56,7 @@ export function Dashboard({ isSidebarCollapsed, onNavigateToLogs, onNavigateToCa
     try {
       const data = await fetchDashboardDataApi();
       setDashboardData(data);
-      
+
       if (data.webinars.length > 0 && selectedWebinar === "Select Webinar") {
         setSelectedWebinar(data.webinars[0]);
       }
@@ -71,52 +74,82 @@ export function Dashboard({ isSidebarCollapsed, onNavigateToLogs, onNavigateToCa
 
   return (
     <div className="min-h-full p-2 sm:p-2 lg:p-4 xl:p-6 2xl:p-8 transition-colors duration-500">
-      
+
       {/* Horizontal Top Bar */}
       <div className="mb-6 p-4 sm:p-5 rounded-2xl" style={{ backgroundColor: "#ffffff", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.06)" }}>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
-          <div className="relative">
-            <button
-              onClick={() => { if (dashboardData?.webinars && dashboardData.webinars.length > 0) setIsDropdownOpen(!isDropdownOpen); }}
-              className={`flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl transition-all duration-200 w-full sm:w-[200px] ${dashboardData?.webinars?.length ? "hover:shadow-md cursor-pointer" : "cursor-not-allowed opacity-70"}`}
-              style={{ backgroundColor: "#F9FAFB", border: "1px solid #e5e7eb", fontFamily: "Inter, sans-serif", fontSize: "14px", fontWeight: 500, color: "#071028", textAlign: "left" }}
-            >
-              <span className="truncate">
-                {isLoading ? "Loading..." : dashboardData?.webinars?.length && dashboardData.webinars.length > 0 ? selectedWebinar : "No Data"}
-              </span>
-              <ChevronDown className="w-4 h-4 transition-transform duration-200 shrink-0" style={{ color: "#64748b", transform: isDropdownOpen ? "rotate(180deg)" : "rotate(0deg)" }} />
-            </button>
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 lg:gap-6">
 
-            {isDropdownOpen && dashboardData?.webinars && dashboardData.webinars.length > 0 && (
-              <div className="absolute top-full left-0 mt-2 w-full rounded-xl overflow-hidden z-20" style={{ backgroundColor: "#ffffff", border: "1px solid #e5e7eb", boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)" }}>
-                {dashboardData.webinars.map((webinar, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => { setSelectedWebinar(webinar); setIsDropdownOpen(false); }}
-                    className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors"
-                    style={{ fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 500, color: "#071028", borderBottom: idx !== dashboardData.webinars.length - 1 ? "1px solid #f3f4f6" : "none" }}
-                  >
-                    {webinar}
-                  </button>
-                ))}
+          {/* Left Side: Webinar Selection */}
+          <div className="flex items-center gap-4 w-full lg:w-auto">
+            <div className="relative w-full sm:w-[250px]">
+              <button
+                onClick={() => { if (dashboardData?.webinars && dashboardData.webinars.length > 0) setIsDropdownOpen(!isDropdownOpen); }}
+                className={`flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl transition-all duration-200 w-full ${dashboardData?.webinars?.length ? "hover:shadow-md cursor-pointer" : "cursor-not-allowed opacity-70"}`}
+                style={{ backgroundColor: "#F9FAFB", border: "1px solid #e5e7eb", fontFamily: "Inter, sans-serif", fontSize: "14px", fontWeight: 500, color: "#071028", textAlign: "left" }}
+              >
+                <span className="truncate">
+                  {isLoading ? "Loading..." : dashboardData?.webinars?.length && dashboardData.webinars.length > 0 ? selectedWebinar : "No Data"}
+                </span>
+                <ChevronDown className="w-4 h-4 transition-transform duration-200 shrink-0" style={{ color: "#64748b", transform: isDropdownOpen ? "rotate(180deg)" : "rotate(0deg)" }} />
+              </button>
+
+              {isDropdownOpen && dashboardData?.webinars && dashboardData.webinars.length > 0 && (
+                <div className="absolute top-full left-0 mt-2 w-full rounded-xl overflow-hidden z-20" style={{ backgroundColor: "#ffffff", border: "1px solid #e5e7eb", boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1)" }}>
+                  <div className="max-h-[300px] overflow-y-auto custom-scrollbar">
+                    {dashboardData.webinars.map((webinar, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => { setSelectedWebinar(webinar); setIsDropdownOpen(false); }}
+                        className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors"
+                        style={{ fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 500, color: "#071028", borderBottom: idx !== dashboardData.webinars.length - 1 ? "1px solid #f3f4f6" : "none" }}
+                      >
+                        {webinar}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Side: Date Range and Search */}
+          <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 ml-auto w-full lg:w-auto">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 bg-gray-50/50 p-1.5 rounded-xl border border-gray-100">
+              <div className="flex items-center gap-2 px-3">
+                <span style={{ fontFamily: "Inter, sans-serif", fontSize: "12px", fontWeight: 600, color: "#64748b", textTransform: "uppercase" }}>From</span>
+                <div className="relative">
+                  <input
+                    type="date"
+                    value={fromDate}
+                    onChange={(e) => setFromDate(e.target.value)}
+                    className="pl-3 pr-2 py-1.5 rounded-lg outline-none cursor-pointer hover:bg-white transition-colors"
+                    style={{ backgroundColor: "transparent", border: "1px solid #e5e7eb", fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 500, color: "#071028" }}
+                  />
+                </div>
               </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-            <div className="flex items-center gap-2">
-              <span style={{ fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 500, color: "#64748b" }}>From:</span>
-              <input type="text" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="px-3 py-2 rounded-lg outline-none" style={{ backgroundColor: "#F9FAFB", border: "1px solid #e5e7eb", fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 500, color: "#071028" }} />
+              <div className="hidden sm:block w-px h-4 bg-gray-200" />
+              <div className="flex items-center gap-2 px-3">
+                <span style={{ fontFamily: "Inter, sans-serif", fontSize: "12px", fontWeight: 600, color: "#64748b", textTransform: "uppercase" }}>To</span>
+                <div className="relative">
+                  <input
+                    type="date"
+                    value={toDate}
+                    onChange={(e) => setToDate(e.target.value)}
+                    className="pl-3 pr-2 py-1.5 rounded-lg outline-none cursor-pointer hover:bg-white transition-colors"
+                    style={{ backgroundColor: "transparent", border: "1px solid #e5e7eb", fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 500, color: "#071028" }}
+                  />
+                </div>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span style={{ fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 500, color: "#64748b" }}>To:</span>
-              <input type="text" value={toDate} onChange={(e) => setToDate(e.target.value)} className="px-3 py-2 rounded-lg outline-none" style={{ backgroundColor: "#F9FAFB", border: "1px solid #e5e7eb", fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 500, color: "#071028" }} />
-            </div>
-          </div>
 
-          <button onClick={fetchDashboardData} className="px-6 py-2.5 rounded-xl transition-all duration-200 hover:shadow-lg flex items-center gap-2" style={{ backgroundColor: "#22B573", fontFamily: "Inter, sans-serif", fontSize: "14px", fontWeight: 600, color: "#ffffff", border: "none" }}>
-            <Search className="w-4 h-4" /> Find
-          </button>
+            <button
+              onClick={fetchDashboardData}
+              className="px-6 py-2.5 rounded-xl transition-all duration-200 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 w-full sm:w-auto justify-center"
+              style={{ backgroundColor: "#22B573", fontFamily: "Inter, sans-serif", fontSize: "14px", fontWeight: 600, color: "#ffffff", border: "none" }}
+            >
+              <Search className="w-4 h-4" /> Find
+            </button>
+          </div>
         </div>
       </div>
 
@@ -136,15 +169,15 @@ export function Dashboard({ isSidebarCollapsed, onNavigateToLogs, onNavigateToCa
           <Card className="mb-6 p-5 sm:p-6 lg:p-7 border" style={{ backgroundColor: "#ffffff", borderColor: "#e5e7eb", borderRadius: "16px", boxShadow: "0 1px 3px rgba(0, 0, 0, 0.05)" }}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-5" style={{ borderBottom: "1px solid #e5e7eb" }}>
               <h2 className="mb-6" style={{ fontFamily: "Inter, sans-serif", fontSize: "clamp(18px, 3vw, 22px)", fontWeight: 700, color: "#071028" }}>My Activity</h2>
-<button 
-                onClick={onNavigateToLogs} 
-                className="px-5 py-2.5 rounded-xl transition-all duration-200 hover:shadow-md hover:scale-105" 
+              <button
+                onClick={onNavigateToLogs}
+                className="px-5 py-2.5 rounded-xl transition-all duration-200 hover:shadow-md hover:scale-105"
                 style={{ backgroundColor: "#071028", fontFamily: "Inter, sans-serif", fontSize: "13px", fontWeight: 600, color: "#ffffff", border: "none" }}
               >
                 View Activity Logs
               </button>            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-              
+
               {/* Total Worked */}
               <div className="p-4 rounded-2xl transition-all duration-200 hover:shadow-md" style={{ backgroundColor: "rgba(34, 181, 115, 0.08)", border: "1px solid #22B573" }}>
                 <div className="flex justify-between items-start mb-2">
@@ -164,14 +197,14 @@ export function Dashboard({ isSidebarCollapsed, onNavigateToLogs, onNavigateToCa
               {dashboardData.myActivityBreakdown.map((item, index) => {
                 const iconConf = getIconConfig(item.label, item.color);
                 return (
-                  <div 
-                    key={index} 
+                  <div
+                    key={index}
                     onClick={() => {
                       if (item.label.toLowerCase().includes('alarm') && onNavigateToCalendar) {
                         onNavigateToCalendar();
                       }
                     }}
-                    className={`p-4 rounded-2xl transition-all duration-200 hover:shadow-md ${item.label.toLowerCase().includes('alarm') ? 'cursor-pointer hover:scale-[1.02]' : ''}`} 
+                    className={`p-4 rounded-2xl transition-all duration-200 hover:shadow-md ${item.label.toLowerCase().includes('alarm') ? 'cursor-pointer hover:scale-[1.02]' : ''}`}
                     style={{ backgroundColor: "#F9FAFB", border: `1px solid ${item.color}30` }}
                   >
                     <div className="flex justify-between items-start mb-2">
@@ -215,7 +248,7 @@ export function Dashboard({ isSidebarCollapsed, onNavigateToLogs, onNavigateToCa
                 <div className="mb-6">
                   <h4 className="mb-4" style={{ fontFamily: "Inter, sans-serif", fontSize: "14px", fontWeight: 600, color: "#071028", textTransform: "uppercase", letterSpacing: "0.5px" }}>Overall Summary</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-                    
+
                     {/* Overall Summary Cards */}
                     <div className="p-4 rounded-2xl" style={{ backgroundColor: "rgba(147, 197, 253, 0.15)", border: "1px solid rgba(59, 130, 246, 0.3)" }}>
                       <div className="flex justify-between items-start mb-2">
@@ -314,6 +347,20 @@ export function Dashboard({ isSidebarCollapsed, onNavigateToLogs, onNavigateToCa
           .animate-wiggle { animation: wiggle 2s ease-in-out infinite; }
           .animate-bounce-subtle { animation: bounce-subtle 2s ease-in-out infinite; }
           .animate-pulse-subtle { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+          .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+          }
+          .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+          }
+          .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #e2e8f0;
+            border-radius: 10px;
+          }
+          .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #cbd5e1;
+          }
         `}
       </style>
     </div>

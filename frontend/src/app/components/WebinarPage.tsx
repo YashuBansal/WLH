@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Filter, Copy, Pencil, Trash2, ChevronLeft, ChevronRight, MoreVertical, Calendar, Users, UserCheck, UserX, TrendingUp, Search, X, Eye, ArrowUpDown, ArrowUp, ArrowDown, Check, Download, MoreHorizontal, Maximize, Minimize, RotateCcw, Bookmark, Save } from 'lucide-react';
+import { Plus, Filter, Copy, Pencil, Trash2, ChevronLeft, ChevronRight, MoreVertical, Calendar, Users, UserCheck, UserX, TrendingUp, Search, X, Eye, ArrowUpDown, ArrowUp, ArrowDown, Check, Download, MoreHorizontal, Maximize, Minimize, RotateCcw, Bookmark, Save, Edit } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTheme } from '../contexts/ThemeContext';
 import { toast } from 'sonner';
@@ -129,17 +129,131 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
   ]);
 
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const [isLoadPresetModalOpen, setIsLoadPresetModalOpen] = useState(false);
+  const [isSavePresetModalOpen, setIsSavePresetModalOpen] = useState(false);
+  const [selectedPresetId, setSelectedPresetId] = useState('');
+  const [isEditingPresetName, setIsEditingPresetName] = useState(false);
+  const [editingPresetNameValue, setEditingPresetNameValue] = useState('');
+  const [newPresetName, setNewPresetName] = useState('');
+  const [savedPresets, setSavedPresets] = useState<Array<any>>([
+    { id: 'default', name: 'Default View' },
+    {
+      id: 'high-attendance',
+      name: 'High Attendance View',
+      simpleFilters: { name: '', employee: 'all', minReg: '50', maxReg: '', minPart: '', maxPart: '', minAtt: '', maxAtt: '', minUnAtt: '', maxUnAtt: '', dateFrom: '', dateTo: '' },
+      advancedFilters: { logic: 'AND', conditions: [{ id: 1, field: 'name', operator: 'contains', value: '', include: true }] },
+      tab: 'simple'
+    }
+  ]);
 
   useEffect(() => { setPortalTarget(document.body); }, []);
 
   useEffect(() => {
-    if (showFilters || isFullScreen || isCreateModalOpen || isEditDialogOpen || isDeleteModalOpen) {
+    if (showFilters || isFullScreen || isCreateModalOpen || isEditDialogOpen || isDeleteModalOpen || isLoadPresetModalOpen || isSavePresetModalOpen) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
     }
     return () => { document.body.style.overflow = 'unset'; };
-  }, [showFilters, isFullScreen, isCreateModalOpen, isEditDialogOpen, isDeleteModalOpen]);
+  }, [showFilters, isFullScreen, isCreateModalOpen, isEditDialogOpen, isDeleteModalOpen, isLoadPresetModalOpen, isSavePresetModalOpen]);
+
+  const handleLoadPreset = () => {
+    if (!selectedPresetId) return;
+    const preset = savedPresets.find(p => p.id === selectedPresetId);
+    if (preset) {
+      if (preset.id === 'default') {
+        // Reset to default
+        setFilterWebinarName('');
+        setFilterAssignedEmployee('all');
+        setFilterMinRegistrations('');
+        setFilterMaxRegistrations('');
+        setFilterMinParticipants('');
+        setFilterMaxParticipants('');
+        setFilterMinAttendees('');
+        setFilterMaxAttendees('');
+        setFilterMinUnAttended('');
+        setFilterMaxUnAttended('');
+        setFilterDateFrom('');
+        setFilterDateTo('');
+        setFilterLogic('AND');
+        setFilterConditions([{ id: 1, field: 'name', operator: 'contains', value: '', include: true }]);
+        setFilterTab('simple');
+        toast.success('Reset to Default View');
+      } else {
+        // Load custom preset
+        if (preset.simpleFilters) {
+          setFilterWebinarName(preset.simpleFilters.name);
+          setFilterAssignedEmployee(preset.simpleFilters.employee);
+          setFilterMinRegistrations(preset.simpleFilters.minReg);
+          setFilterMaxRegistrations(preset.simpleFilters.maxReg);
+          setFilterMinParticipants(preset.simpleFilters.minPart);
+          setFilterMaxParticipants(preset.simpleFilters.maxPart);
+          setFilterMinAttendees(preset.simpleFilters.minAtt);
+          setFilterMaxAttendees(preset.simpleFilters.maxAtt);
+          setFilterMinUnAttended(preset.simpleFilters.minUnAtt);
+          setFilterMaxUnAttended(preset.simpleFilters.maxUnAtt);
+          setFilterDateFrom(preset.simpleFilters.dateFrom);
+          setFilterDateTo(preset.simpleFilters.dateTo);
+        }
+        if (preset.advancedFilters) {
+          setFilterLogic(preset.advancedFilters.logic);
+          setFilterConditions(preset.advancedFilters.conditions);
+        }
+        if (preset.tab) setFilterTab(preset.tab);
+        toast.success(`Loaded preset "${preset.name}"`);
+      }
+    }
+    setIsLoadPresetModalOpen(false);
+  };
+
+  const handleSavePreset = () => {
+    if (!newPresetName.trim()) return;
+    const newPreset = {
+      id: `custom-${Date.now()}`,
+      name: newPresetName,
+      simpleFilters: {
+        name: filterWebinarName,
+        employee: filterAssignedEmployee,
+        minReg: filterMinRegistrations,
+        maxReg: filterMaxRegistrations,
+        minPart: filterMinParticipants,
+        maxPart: filterMaxParticipants,
+        minAtt: filterMinAttendees,
+        maxAtt: filterMaxAttendees,
+        minUnAtt: filterMinUnAttended,
+        maxUnAtt: filterMaxUnAttended,
+        dateFrom: filterDateFrom,
+        dateTo: filterDateTo
+      },
+      advancedFilters: {
+        logic: filterLogic,
+        conditions: [...filterConditions]
+      },
+      tab: filterTab
+    };
+    setSavedPresets([...savedPresets, newPreset]);
+    setNewPresetName('');
+    setIsSavePresetModalOpen(false);
+    toast.success(`Preset "${newPreset.name}" saved successfully`);
+  };
+
+  const handleDeletePreset = () => {
+    if (!selectedPresetId) return;
+    const preset = savedPresets.find(p => p.id === selectedPresetId);
+    if (!preset) return;
+    setSavedPresets(savedPresets.filter(p => p.id !== selectedPresetId));
+    setSelectedPresetId('');
+    toast.success(`Deleted preset "${preset.name}"`);
+  };
+
+  const handleSaveEditedPresetName = () => {
+    if (!editingPresetNameValue.trim()) return;
+    setSavedPresets(savedPresets.map(p =>
+      p.id === selectedPresetId ? { ...p, name: editingPresetNameValue } : p
+    ));
+    setIsEditingPresetName(false);
+    toast.success('Preset renamed successfully');
+  };
 
   const inputStyle = {
     backgroundColor: theme === 'dark' ? '#0f172a' : '#ffffff',
@@ -340,6 +454,34 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
     filterDateTo
   ].filter(f => f).length;
 
+  const handleResetFilters = () => {
+    setFilterWebinarName('');
+    setFilterAssignedEmployee('all');
+    setFilterMinRegistrations('');
+    setFilterMaxRegistrations('');
+    setFilterMinParticipants('');
+    setFilterMaxParticipants('');
+    setFilterMinAttendees('');
+    setFilterMaxAttendees('');
+    setFilterMinUnAttended('');
+    setFilterMaxUnAttended('');
+    setFilterDateFrom('');
+    setFilterDateTo('');
+    setFilterLogic('AND');
+    setFilterConditions([{ id: 1, field: 'name', operator: 'contains', value: '', include: true }]);
+    setFilterTab('simple');
+    setSearchQuery('');
+    toast.success('All filters cleared');
+  };
+
+  const isFilterApplied = activeFilterCount > 0 || searchQuery !== '';
+
+  const handleApplyFilters = () => {
+    setShowFilters(false);
+    setCurrentPage(1);
+    toast.success('Filters applied successfully');
+  };
+
   // Handle sorting
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -419,7 +561,8 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
   const handleCopy = (webinar: Webinar) => {
     // Generate MongoDB-style unique ID based on webinar.id
     const generateMongoId = (id: number): string => {
-      const timestamp = Math.floor(Date.now() / 1000).toString(16).padStart(8, '0');
+      // Use a fixed date to ensure the ID is deterministic
+      const timestamp = Math.floor(new Date('2024-01-01').getTime() / 1000).toString(16).padStart(8, '0');
       const machineId = ((id * 12345) % 16777216).toString(16).padStart(6, '0');
       const processId = ((id * 67890) % 65536).toString(16).padStart(4, '0');
       const counter = (id * 11111).toString(16).padStart(6, '0').slice(-6);
@@ -467,7 +610,7 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
 
   const confirmDelete = () => {
     if (!webinarToDelete) return;
-    
+
     setWebinars(webinars.filter(w => w.id !== webinarToDelete.id));
     toast.success(`Webinar "${webinarToDelete.name}" deleted successfully`);
     setIsDeleteModalOpen(false);
@@ -617,41 +760,7 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
     setActiveFilters(activeFilters.filter(f => f !== filter));
   };
 
-  // Handle Apply Filters
-  const handleApplyFilters = () => {
-    setShowFilters(false);
-    toast.success('Filters applied successfully!', {
-      style: {
-        background: '#22B573',
-        color: 'white',
-      },
-    });
-  };
-
-  // Handle Reset Filters
-  const handleResetFilters = () => {
-    setFilterWebinarName('');
-    setFilterAssignedEmployee('all');
-    setFilterMinRegistrations('');
-    setFilterMaxRegistrations('');
-    setFilterMinParticipants('');
-    setFilterMaxParticipants('');
-    setFilterMinAttendees('');
-    setFilterMaxAttendees('');
-    setFilterMinUnAttended('');
-    setFilterMaxUnAttended('');
-    setFilterDateFrom('');
-    setFilterDateTo('');
-    setFilterConditions([{ id: 1, field: 'name', operator: 'contains', value: '', include: true }]);
-    setFilterLogic('AND');
-    toast.success('Filters reset!', {
-      style: {
-        background: '#22B573',
-        color: 'white',
-      },
-    });
-  };
-
+  // Add new filter condition
   // Add new filter condition
   const handleAddCondition = () => {
     const newId = Math.max(...filterConditions.map(c => c.id), 0) + 1;
@@ -748,7 +857,58 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+    <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+      {/* Top Header Section (Outside Table) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight flex items-center gap-3" style={{ color: theme === 'dark' ? '#f8fafc' : '#071028' }}>
+            All Webinars
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg" style={{ backgroundColor: theme === 'dark' ? 'rgba(34, 181, 115, 0.2)' : '#f0fdf4', color: '#22B573', border: `1px solid ${theme === 'dark' ? 'rgba(34, 181, 115, 0.3)' : '#dcfce7'}` }}>
+              Total: {totalRecords}
+            </span>
+          </h2>
+          <div className="flex items-center gap-3 mt-1">
+            <p className="text-sm text-gray-500">Manage your scheduled webinars, track attendance, and assign teams.</p>
+            <button
+              onClick={() => toast.info('Assignment Metrics coming soon!')}
+              className="rounded-lg flex items-center justify-center gap-1.5 px-2.5 py-1 text-xs font-bold transition-all hover:scale-105"
+              style={{
+                backgroundColor: theme === 'dark' ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.05)',
+                color: '#3b82f6',
+                border: `1px solid ${theme === 'dark' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.2)'}`,
+              }}
+            >
+              <TrendingUp className="w-3.5 h-3.5" />
+              Assignment Metrics
+            </button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            className="rounded-xl flex items-center gap-2 px-4 py-2 text-sm font-medium transition-transform hover:scale-105"
+            style={{
+              backgroundColor: theme === 'dark' ? '#1e293b' : 'white',
+              color: theme === 'dark' ? '#f8fafc' : '#071028',
+              border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`,
+              boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
+            }}
+          >
+            <Download className="w-4 h-4 text-gray-500" /> <span className="hidden sm:inline">Export CSV</span>
+          </button>
+          <button
+            onClick={() => setIsCreateModalOpen(true)}
+            className="rounded-xl flex items-center gap-2 px-4 py-2 text-sm font-bold text-white shadow-sm transition-transform hover:scale-105"
+            style={{
+              backgroundColor: '#22B573',
+              border: 'none',
+              boxShadow: '0 4px 10px rgba(34, 181, 115, 0.2)'
+            }}
+          >
+            <Plus className="w-4 h-4" /> <span>Create Webinar</span>
+          </button>
+        </div>
+      </div>
       {/* Stats Cards */}
       <motion.div
         initial={{ y: 20, opacity: 0 }}
@@ -986,128 +1146,133 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
         }}
       >
         {/* Table Header with Search */}
-        <div className="p-4 border-b flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4" style={{ borderColor: theme === 'dark' ? '#334155' : 'rgba(0,0,0,0.05)' }}>
-          <div className="flex flex-col">
-            <h2 className="text-lg font-bold" style={{ color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>
-              All Webinars
-            </h2>
-            <p className="text-xs" style={{ color: theme === 'dark' ? '#94a3b8' : '#64748b' }}>
-              {totalRecords} total webinars
-            </p>
+        <div className="p-4 border-b flex flex-col sm:flex-row items-center justify-between gap-4" style={{ borderColor: theme === 'dark' ? '#334155' : 'rgba(0,0,0,0.05)' }}>
+          {/* Search Bar - Moved to Left */}
+          <div className="relative w-full sm:w-80 flex-shrink-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Search webinars..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 pr-9 py-2 w-full rounded-xl text-sm focus:outline-none focus:ring-2 transition-all"
+              style={{
+                backgroundColor: theme === 'dark' ? '#0f172a' : '#ffffff',
+                border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`,
+                color: theme === 'dark' ? '#f8fafc' : '#0f172a'
+              }}
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 hover:opacity-70"
+              >
+                <X className="w-4 h-4 text-gray-400" />
+              </button>
+            )}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:justify-end">
-            {/* Search Bar */}
-            <div className="relative w-full sm:w-80 flex-shrink-0">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search webinars..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 pr-9 py-2 w-full rounded-xl text-sm focus:outline-none focus:ring-2 transition-all"
+          <div className="flex items-center gap-2 self-end sm:self-auto w-full sm:w-auto">
+            {/* Reset Button */}
+            {isFilterApplied && (
+              <button
+                onClick={handleResetFilters}
+                className="rounded-xl flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium hover:bg-red-50 dark:hover:bg-red-500/10 transition-all flex-1 sm:flex-none relative"
                 style={{
-                  backgroundColor: theme === 'dark' ? '#0f172a' : '#ffffff',
-                  border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`,
-                  color: theme === 'dark' ? '#f8fafc' : '#0f172a'
+                  backgroundColor: 'transparent',
+                  color: '#ef4444',
+                  border: `1px solid rgba(239, 68, 68, 0.3)`
                 }}
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 hover:opacity-70"
-                >
-                  <X className="w-4 h-4 text-gray-400" />
-                </button>
+              >
+                <RotateCcw className="w-4 h-4" /> <span className="hidden sm:inline">Reset</span>
+              </button>
+            )}
+
+            {/* Presets Button */}
+            <button
+              onClick={() => setIsLoadPresetModalOpen(true)}
+              className="rounded-xl flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5 transition-all flex-1 sm:flex-none relative"
+              style={{
+                backgroundColor: theme === 'dark' ? '#1e293b' : 'white',
+                color: theme === 'dark' ? '#f8fafc' : '#071028',
+                border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`
+              }}
+            >
+              <Bookmark className="w-4 h-4 text-gray-500" /> <span className="hidden sm:inline">Presets</span>
+            </button>
+
+            {/* Filters Button */}
+            <button
+              onClick={() => setShowFilters(true)}
+              className="rounded-xl flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5 transition-all flex-1 sm:flex-none relative"
+              style={{
+                backgroundColor: theme === 'dark' ? '#1e293b' : 'white',
+                color: theme === 'dark' ? '#f8fafc' : '#071028',
+                border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`
+              }}
+            >
+              <Filter className="w-4 h-4 text-gray-500" /> <span className="hidden sm:inline">Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="ml-1 bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{activeFilterCount}</span>
               )}
-            </div>
+            </button>
 
-            {/* Action Buttons */}
-            <div className="flex items-center gap-2 self-end sm:self-auto w-full sm:w-auto">
-              <button
-                onClick={() => setShowFilters(true)}
-                className="rounded-xl flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/5 transition-all flex-1 sm:flex-none relative"
-                style={{
-                  backgroundColor: theme === 'dark' ? '#1e293b' : 'white',
-                  color: theme === 'dark' ? '#f8fafc' : '#071028',
-                  border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`
-                }}
-              >
-                <Filter className="w-4 h-4 text-gray-500" /> <span className="hidden sm:inline">Filters</span>
-                {activeFilterCount > 0 && (
-                  <span className="ml-1 bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">{activeFilterCount}</span>
-                )}
-              </button>
-
-              <button
-                onClick={() => setIsFullScreen(!isFullScreen)}
-                className="rounded-xl flex items-center justify-center p-2.5 flex-shrink-0 hover:bg-black/5 dark:hover:bg-white/5 transition-all"
-                style={{
-                  backgroundColor: theme === 'dark' ? '#1e293b' : 'white',
-                  color: theme === 'dark' ? '#94a3b8' : '#64748b',
-                  border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`
-                }}
-                title={isFullScreen ? "Exit Fullscreen" : "Fullscreen"}
-              >
-                {isFullScreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
-              </button>
-
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="rounded-xl flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium shadow-sm transition-transform hover:scale-105 flex-1 sm:flex-none"
-                style={{
-                  backgroundColor: '#22B573',
-                  color: 'white',
-                  border: 'none',
-                  boxShadow: '0 4px 10px rgba(34, 181, 115, 0.2)'
-                }}
-              >
-                <Plus className="w-4 h-4" /> <span className="hidden sm:inline">Create Webinar</span>
-              </button>
-            </div>
+            {/* Fullscreen Button */}
+            <button
+              onClick={() => setIsFullScreen(!isFullScreen)}
+              className="rounded-xl flex items-center justify-center p-2.5 flex-shrink-0 hover:bg-black/5 dark:hover:bg-white/5 transition-all"
+              style={{
+                backgroundColor: theme === 'dark' ? '#1e293b' : 'white',
+                color: theme === 'dark' ? '#94a3b8' : '#64748b',
+                border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`
+              }}
+              title={isFullScreen ? "Exit Fullscreen" : "Fullscreen"}
+            >
+              {isFullScreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+            </button>
           </div>
+        </div>
 
-          {/* Filter Chips */}
-          {activeFilters.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-4">
-              {activeFilters.map((filter) => (
-                <div
-                  key={filter}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-full"
+        {/* Filter Chips */}
+        {activeFilters.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {activeFilters.map((filter) => (
+              <div
+                key={filter}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full"
+                style={{
+                  backgroundColor: theme === 'dark' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.1)',
+                  border: `1px solid ${theme === 'dark' ? '#3b82f6' : 'rgba(59, 130, 246, 0.3)'}`
+                }}
+              >
+                <span
                   style={{
-                    backgroundColor: theme === 'dark' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.1)',
-                    border: `1px solid ${theme === 'dark' ? '#3b82f6' : 'rgba(59, 130, 246, 0.3)'}`
+                    fontFamily: 'Inter, sans-serif',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: '#3b82f6'
                   }}
                 >
-                  <span
-                    style={{
-                      fontFamily: 'Inter, sans-serif',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: '#3b82f6'
-                    }}
-                  >
-                    {filter}
-                  </span>
-                  <button onClick={() => removeFilter(filter)}>
-                    <X className="w-3.5 h-3.5" style={{ color: '#3b82f6' }} />
-                  </button>
-                </div>
-              ))}
-              <button
-                onClick={() => setActiveFilters([])}
-                style={{
-                  fontFamily: 'Inter, sans-serif',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  color: '#94a3b8'
-                }}
-              >
-                Clear all
-              </button>
-            </div>
-          )}
-        </div>
+                  {filter}
+                </span>
+                <button onClick={() => removeFilter(filter)}>
+                  <X className="w-3.5 h-3.5" style={{ color: '#3b82f6' }} />
+                </button>
+              </div>
+            ))}
+            <button
+              onClick={() => setActiveFilters([])}
+              style={{
+                fontFamily: 'Inter, sans-serif',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#94a3b8'
+              }}
+            >
+              Clear all
+            </button>
+          </div>
+        )}
 
         {/* Bulk Actions Toolbar */}
         <AnimatePresence>
@@ -1282,14 +1447,19 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       className="group border-b last:border-0 transition-all duration-300"
+                      onClick={() => handleView(webinar)}
                       style={{
                         backgroundColor: selectedIds.has(webinar.id)
                           ? (theme === 'dark' ? '#1e293b' : '#f0fdf4')
                           : 'transparent',
-                        borderColor: theme === 'dark' ? '#334155' : 'rgba(0,0,0,0.05)'
+                        borderColor: theme === 'dark' ? '#334155' : 'rgba(0,0,0,0.05)',
+                        cursor: 'pointer'
                       }}
                     >
-                      <td className="p-4 sticky left-0 z-10 group-hover:bg-black/5 dark:group-hover:bg-white/5 transition-colors" style={{ backgroundColor: selectedIds.has(webinar.id) ? (theme === 'dark' ? '#1e293b' : '#f0fdf4') : (theme === 'dark' ? '#1f2937' : '#ffffff') }}>
+                      <td className="p-4 sticky left-0 z-10 group-hover:bg-black/5 dark:group-hover:bg-white/5 transition-colors"
+                        style={{ backgroundColor: selectedIds.has(webinar.id) ? (theme === 'dark' ? '#1e293b' : '#f0fdf4') : (theme === 'dark' ? '#1f2937' : '#ffffff') }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Checkbox
                           checked={selectedIds.has(webinar.id)}
                           onCheckedChange={() => handleSelectRow(webinar.id)}
@@ -1382,7 +1552,10 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
                       >
                         {webinar.totalUnAttended}
                       </td>
-                      <td className="p-4 text-right sticky right-0 z-10 transition-colors group-hover:bg-black/5 dark:group-hover:bg-white/5" style={{ backgroundColor: selectedIds.has(webinar.id) ? (theme === 'dark' ? '#1e293b' : '#f0fdf4') : (theme === 'dark' ? '#1f2937' : '#ffffff'), boxShadow: '-4px 0 10px rgba(0,0,0,0.05)' }}>
+                      <td className="p-4 text-right sticky right-0 z-10 transition-colors group-hover:bg-black/5 dark:group-hover:bg-white/5"
+                        style={{ backgroundColor: selectedIds.has(webinar.id) ? (theme === 'dark' ? '#1e293b' : '#f0fdf4') : (theme === 'dark' ? '#1f2937' : '#ffffff'), boxShadow: '-4px 0 10px rgba(0,0,0,0.05)' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         {editingId === webinar.id ? (
                           <div className="flex items-center justify-center gap-1">
                             <Button
@@ -1823,7 +1996,29 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
         </DialogContent>
       </Dialog>
 
-      {/* Filter Modal */}
+      {/* Save Preset Modal */}
+      <Dialog open={isSavePresetModalOpen} onOpenChange={setIsSavePresetModalOpen}>
+        <DialogContent className="sm:max-w-[400px]" style={{ backgroundColor: theme === 'dark' ? '#0f172a' : '#ffffff', borderColor: theme === 'dark' ? '#334155' : '#e2e8f0' }}>
+          <DialogHeader>
+            <DialogTitle style={{ color: theme === 'dark' ? '#f8fafc' : '#0f172a' }}>Save Filter Preset</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <input
+              type="text"
+              placeholder="Preset Name"
+              value={newPresetName}
+              onChange={(e) => setNewPresetName(e.target.value)}
+              className="w-full px-4 py-2.5 rounded-xl border text-sm"
+              style={{ backgroundColor: theme === 'dark' ? '#1e293b' : '#ffffff', borderColor: theme === 'dark' ? '#334155' : '#e2e8f0', color: theme === 'dark' ? '#f8fafc' : '#0f172a' }}
+            />
+          </div>
+          <div className="flex justify-end gap-3">
+            <button onClick={() => setIsSavePresetModalOpen(false)} className="px-4 py-2 rounded-xl text-sm font-medium" style={{ color: theme === 'dark' ? '#94a3b8' : '#64748b' }}>Cancel</button>
+            <button onClick={handleSavePreset} className="px-4 py-2 rounded-xl text-sm font-medium text-white" style={{ backgroundColor: '#22B573' }}>Save</button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Filter Modal */}
       {portalTarget && createPortal(
         <AnimatePresence>
@@ -2057,7 +2252,7 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
                       <Button onClick={handleResetFilters} className="px-3 py-1.5 rounded-xl font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${theme === 'dark' ? '#475569' : '#cbd5e1'}`, color: theme === 'dark' ? '#cbd5e1' : '#475569' }}>
                         <RotateCcw className="w-3.5 h-3.5" /> Reset
                       </Button>
-                      <Button onClick={() => toast.info("Preset feature coming soon!")} className="px-3 py-1.5 rounded-xl font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${theme === 'dark' ? '#475569' : '#cbd5e1'}`, color: theme === 'dark' ? '#cbd5e1' : '#475569' }}>
+                      <Button onClick={() => { setIsSavePresetModalOpen(true); setShowFilters(false); }} className="px-3 py-1.5 rounded-xl font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${theme === 'dark' ? '#475569' : '#cbd5e1'}`, color: theme === 'dark' ? '#cbd5e1' : '#475569' }}>
                         <Save className="w-3.5 h-3.5" /> Save as Preset
                       </Button>
                       <Button onClick={() => toast.info("API link copied!")} className="px-3 py-1.5 rounded-xl font-medium transition-colors hover:bg-black/5 dark:hover:bg-white/5 flex items-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${theme === 'dark' ? '#475569' : '#cbd5e1'}`, color: theme === 'dark' ? '#cbd5e1' : '#475569' }}>
@@ -2082,7 +2277,7 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
 
 
       {/* Delete Confirmation Dialog with OTP */}
-      <DeleteConfirmationModal 
+      <DeleteConfirmationModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={confirmDelete}
@@ -2265,6 +2460,128 @@ export function WebinarPage({ isSidebarCollapsed }: WebinarPageProps) {
           </div>
         </DialogContent>
       </Dialog>
+      {/* Load Preset Modal */}
+      <AnimatePresence>
+        {isLoadPresetModalOpen && (
+          <motion.div
+            key="preset-modal-container"
+            className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setIsLoadPresetModalOpen(false)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-sm rounded-2xl p-6 shadow-2xl flex flex-col z-10"
+              style={{ backgroundColor: theme === 'dark' ? '#1e293b' : '#ffffff', border: `1px solid ${theme === 'dark' ? '#334155' : '#e5e7eb'}` }}
+            >
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="text-lg font-bold" style={{ color: theme === 'dark' ? '#f8fafc' : '#0f172a' }}>Load Filter Preset</h3>
+                <button onClick={() => setIsLoadPresetModalOpen(false)} className="p-1.5 rounded-lg hover:bg-black/5"><X className="w-5 h-5 text-gray-500" /></button>
+              </div>
+              <div className="mb-8">
+                <label className="block text-sm font-medium mb-2" style={{ color: theme === 'dark' ? '#cbd5e1' : '#334155' }}>
+                  {isEditingPresetName ? 'Rename Preset' : 'Select Preset'}
+                </label>
+                <div className="relative">
+                  {isEditingPresetName ? (
+                    <>
+                      <Edit className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <input autoFocus type="text" value={editingPresetNameValue} onChange={e => setEditingPresetNameValue(e.target.value)} className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2" style={inputStyle} />
+                    </>
+                  ) : (
+                    <>
+                      <Bookmark className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <select value={selectedPresetId} onChange={e => setSelectedPresetId(e.target.value)} className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm appearance-none cursor-pointer" style={inputStyle}>
+                        <option value="" disabled>Select a preset...</option>
+                        {savedPresets.map(p => (
+                          <option key={p.id} value={p.id}>{p.name}</option>
+                        ))}
+                      </select>
+                    </>
+                  )}
+                </div>
+              </div>
+              {isEditingPresetName ? (
+                <div className="flex justify-end gap-3 mt-auto w-full">
+                  <button onClick={() => setIsEditingPresetName(false)} className="px-4 py-2.5 rounded-xl font-medium" style={{ backgroundColor: 'transparent', border: `1px solid ${theme === 'dark' ? '#475569' : '#cbd5e1'}`, color: theme === 'dark' ? '#cbd5e1' : '#475569' }}>Cancel</button>
+                  <button onClick={handleSaveEditedPresetName} disabled={!editingPresetNameValue.trim()} className="px-5 py-2.5 rounded-xl font-semibold hover:scale-105 disabled:opacity-50" style={{ backgroundColor: '#3b82f6', color: '#ffffff' }}>Save Name</button>
+                </div>
+              ) : (
+                <div className="flex justify-between items-center mt-auto w-full">
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => {
+                        const p = savedPresets.find(preset => preset.id === selectedPresetId);
+                        if (p) {
+                          setEditingPresetNameValue(p.name);
+                          setIsEditingPresetName(true);
+                        }
+                      }}
+                      disabled={!selectedPresetId}
+                      className="p-2.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-500/10 disabled:opacity-50 transition-colors group"
+                      style={{ backgroundColor: 'transparent', border: 'none' }}
+                      title="Rename Preset"
+                    >
+                      <Edit className="w-4 h-4 text-blue-500 group-disabled:text-gray-400" />
+                    </button>
+                    <button
+                      onClick={handleDeletePreset}
+                      disabled={!selectedPresetId}
+                      className="p-2.5 rounded-xl hover:bg-red-50 dark:hover:bg-red-500/10 disabled:opacity-50 transition-colors group"
+                      style={{ backgroundColor: 'transparent', border: 'none' }}
+                      title="Delete Preset"
+                    >
+                      <Trash2 className="w-4 h-4 text-red-500 group-disabled:text-gray-400" />
+                    </button>
+                  </div>
+                  <div className="flex gap-3">
+                    <button onClick={() => { setIsLoadPresetModalOpen(false); setIsEditingPresetName(false); }} className="px-4 py-2.5 rounded-xl font-medium" style={{ backgroundColor: 'transparent', border: `1px solid ${theme === 'dark' ? '#475569' : '#cbd5e1'}`, color: theme === 'dark' ? '#cbd5e1' : '#475569' }}>Cancel</button>
+                    <button onClick={handleLoadPreset} disabled={!selectedPresetId} className="px-5 py-2.5 rounded-xl font-semibold hover:scale-105 disabled:opacity-50" style={{ backgroundColor: '#22B573', color: '#ffffff' }}>Load Preset</button>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+
+        {/* Save Preset Modal */}
+        {isSavePresetModalOpen && (
+          <motion.div
+            key="save-preset-modal-container"
+            className="fixed inset-0 z-[300] flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setIsSavePresetModalOpen(false)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-sm rounded-2xl p-6 shadow-2xl flex flex-col z-10"
+              style={{ backgroundColor: theme === 'dark' ? '#1e293b' : '#ffffff', border: `1px solid ${theme === 'dark' ? '#334155' : '#e5e7eb'}` }}
+            >
+              <div className="flex items-center justify-between mb-5">
+                <h3 className="text-lg font-bold" style={{ color: theme === 'dark' ? '#f8fafc' : '#0f172a' }}>Save Filter Preset</h3>
+                <button onClick={() => setIsSavePresetModalOpen(false)} className="p-1.5 rounded-lg hover:bg-black/5"><X className="w-5 h-5 text-gray-500" /></button>
+              </div>
+              <div className="mb-8">
+                <label className="block text-sm font-medium mb-2" style={{ color: theme === 'dark' ? '#cbd5e1' : '#334155' }}>Preset Name</label>
+                <div className="relative">
+                  <Save className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input autoFocus type="text" value={newPresetName} onChange={e => setNewPresetName(e.target.value)} placeholder="e.g. VIP Webinars" className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2" style={inputStyle} />
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 mt-auto">
+                <button onClick={() => setIsSavePresetModalOpen(false)} className="px-4 py-2.5 rounded-xl font-medium" style={{ backgroundColor: 'transparent', border: `1px solid ${theme === 'dark' ? '#475569' : '#cbd5e1'}`, color: theme === 'dark' ? '#cbd5e1' : '#475569' }}>Cancel</button>
+                <button onClick={handleSavePreset} disabled={!newPresetName.trim()} className="px-5 py-2.5 rounded-xl font-semibold hover:scale-105 disabled:opacity-50" style={{ backgroundColor: '#22B573', color: '#ffffff' }}>Save Preset</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

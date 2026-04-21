@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { Calendar, Copy, Search, ArrowLeft, Plus, Edit2, Trash2, Users, DollarSign, TrendingUp, Mail, Phone, MapPin, Clock, Eye, Upload, ArrowUpDown, ChevronUp, ChevronDown, Settings2, GripVertical, X, Save, RotateCcw, Star } from 'lucide-react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { Calendar, Copy, Search, ArrowLeft, Plus, Edit2, Trash2, Users, DollarSign, TrendingUp, Mail, Phone, MapPin, Clock, Eye, Upload, ArrowUpDown, ChevronUp, ChevronDown, Settings2, GripVertical, X, Save, RotateCcw, Star, } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTheme } from '../contexts/ThemeContext';
 import { toast } from 'sonner';
@@ -66,12 +66,12 @@ const DEFAULT_PRESETS: ColumnPreset[] = [
   }
 ];
 
-export function WebinarDetailPage({ 
-  webinarId, 
-  webinarName, 
-  webinarDate, 
+export function WebinarDetailPage({
+  webinarId,
+  webinarName,
+  webinarDate,
   isSidebarCollapsed,
-  onBack 
+  onBack
 }: WebinarDetailPageProps) {
   const { theme } = useTheme();
   const [activeTab, setActiveTab] = useState<'REMINDER' | 'SALES' | 'ENROLLMENTS' | null>(null);
@@ -82,38 +82,38 @@ export function WebinarDetailPage({
   const [reminderDate, setReminderDate] = useState('');
   const [reminderTime, setReminderTime] = useState('');
   const [showAutoAssignmentModal, setShowAutoAssignmentModal] = useState(false);
-  
+
   // Delete Attendee States
   const [showDeleteAttendeeDialog, setShowDeleteAttendeeDialog] = useState(false);
   const [deleteAttendeeId, setDeleteAttendeeId] = useState<number | null>(null);
   const [deleteAttendeeCode, setDeleteAttendeeCode] = useState('');
   const [deleteAttendeeInput, setDeleteAttendeeInput] = useState('');
-  
+
   // Delete Filter Preset States
   const [showDeletePresetDialog, setShowDeletePresetDialog] = useState(false);
   const [deletePresetId, setDeletePresetId] = useState<string | null>(null);
   const [deletePresetCode, setDeletePresetCode] = useState('');
   const [deletePresetInput, setDeletePresetInput] = useState('');
-  
+
   // Swap Fields Modal States
   const [showSwapModal, setShowSwapModal] = useState(false);
   const [swapField1, setSwapField1] = useState('');
   const [swapField2, setSwapField2] = useState('');
-  
+
   // Import Attendees Modal State
   const [showImportModal, setShowImportModal] = useState(false);
-  
+
   // Pagination States
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  
+
   // Fullscreen State
   const [isFullScreen, setIsFullScreen] = useState(false);
-  
+
   // Sorting States - Default: Date & Time column, Latest first (descending) but serial #1 = oldest entry
   const [sortColumn, setSortColumn] = useState<string | null>('date');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  
+
   // Excel-style Column Resize States
   const [columnWidths, setColumnWidths] = useState<{ [key: string]: number }>({
     serialNo: 80,
@@ -136,10 +136,10 @@ export function WebinarDetailPage({
     emailStatus: 180,
     actions: 150
   });
-  const [resizingColumn, setResizingColumn] = useState<string | null>(null);
+  const [resizingColumn, setResizingColumn] = useState<string | number | null>(null);
   const [resizeStartX, setResizeStartX] = useState<number>(0);
   const [resizeStartWidth, setResizeStartWidth] = useState<number>(0);
-  
+
   // Column Customization States
   const [showColumnCustomizer, setShowColumnCustomizer] = useState(false);
   const [columnOrder, setColumnOrder] = useState<string[]>(['serialNo', 'email', 'phone', 'assignedTo', 'firstName', 'lastName', 'status', 'gender', 'location', 'source', 'dateTime', 'tags', 'enrollments', 'registeredWebinars', 'attendedWebinars', 'pastWebinarDuration', 'actions']);
@@ -160,11 +160,11 @@ export function WebinarDetailPage({
   const [tooltipPosition, setTooltipPosition] = useState<{ top?: number; bottom?: number; left?: number; right?: number }>({});
   const eyeButtonRefs = useRef<{ [key: string]: HTMLButtonElement | null }>({});
   const tooltipRef = useRef<HTMLDivElement>(null);
-  
+
   // Filter States
   const [showFilters, setShowFilters] = useState(false);
   const [filterTab, setFilterTab] = useState<'simple' | 'advanced'>('simple');
-  
+
   // Filter Preset States
   const [filterPresets, setFilterPresets] = useState<Array<{
     id: string;
@@ -219,7 +219,7 @@ export function WebinarDetailPage({
   const [filterMaxAttendedWebinars, setFilterMaxAttendedWebinars] = useState('');
   const [filterMinPastMeetingDuration, setFilterMinPastMeetingDuration] = useState('');
   const [filterMaxPastMeetingDuration, setFilterMaxPastMeetingDuration] = useState('');
-  
+
   // Advanced Filter States
   const [filterLogic, setFilterLogic] = useState<'AND' | 'OR'>('AND');
   const [filterConditions, setFilterConditions] = useState<Array<{
@@ -228,10 +228,12 @@ export function WebinarDetailPage({
     operator: string;
     value: string;
     include: boolean;
+    dateFrom?: string;
+    dateTo?: string;
   }>>([
     { id: 1, field: 'email', operator: 'contains', value: '', include: true }
   ]);
-  
+
   // Advanced Filter Functions - Add/Update/Remove conditions
   const handleAddCondition = () => {
     const newId = Math.max(...filterConditions.map(c => c.id), 0) + 1;
@@ -240,13 +242,13 @@ export function WebinarDetailPage({
       { id: newId, field: 'email', operator: 'contains', value: '', dateFrom: '', dateTo: '', include: true }
     ]);
   };
-  
+
   const handleRemoveCondition = (id: number) => {
     if (filterConditions.length > 1) {
       setFilterConditions(filterConditions.filter(c => c.id !== id));
     }
   };
-  
+
   const handleUpdateCondition = (id: number, key: string, value: any) => {
     setFilterConditions(filterConditions.map(c => {
       if (c.id === id) {
@@ -259,7 +261,7 @@ export function WebinarDetailPage({
       return c;
     }));
   };
-  
+
   const getOperatorsForField = (field: string) => {
     if (field === 'email' || field === 'firstName' || field === 'lastName' || field === 'phone' || field === 'location' || field === 'source' || field === 'tags' || field === 'enrollments') {
       return [
@@ -287,7 +289,7 @@ export function WebinarDetailPage({
     }
     return [{ value: 'contains', label: 'Contains' }];
   };
-  
+
   // Load Filter Presets from LocalStorage on mount
   useEffect(() => {
     const savedFilterPresets = localStorage.getItem('webinar-filter-presets');
@@ -299,14 +301,14 @@ export function WebinarDetailPage({
       }
     }
   }, []);
-  
+
   // Save Filter Presets to LocalStorage whenever they change
   useEffect(() => {
     if (filterPresets.length > 0) {
       localStorage.setItem('webinar-filter-presets', JSON.stringify(filterPresets));
     }
   }, [filterPresets]);
-  
+
   // Close Preset Dropdown on Click Outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -314,43 +316,43 @@ export function WebinarDetailPage({
         setIsPresetDropdownOpen(false);
       }
     };
-    
+
     if (isPresetDropdownOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isPresetDropdownOpen]);
-  
+
   // Close Tooltip on Click Outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       const isEyeButton = Object.values(eyeButtonRefs.current).some(ref => ref && ref.contains(target));
-      
+
       if (tooltipRef.current && !tooltipRef.current.contains(target) && !isEyeButton) {
         setClickedPresetId(null);
       }
     };
-    
+
     if (clickedPresetId) {
       document.addEventListener('mousedown', handleClickOutside);
     }
-    
+
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [clickedPresetId]);
-  
+
   // Save Current Filters as Preset
   const handleSaveFilterPreset = (name: string) => {
     if (!name.trim()) {
       toast.error('Please enter a preset name');
       return;
     }
-    
+
     const newPreset = {
       id: `preset-${Date.now()}`,
       name: name.trim(),
@@ -380,17 +382,17 @@ export function WebinarDetailPage({
         conditions: filterConditions
       }
     };
-    
+
     setFilterPresets([...filterPresets, newPreset]);
     setShowFilters(false); // Close filter modal after saving
     toast.success(`Preset "${newPreset.name}" saved successfully!`);
   };
-  
+
   // Apply Filter Preset
   const handleApplyFilterPreset = (preset: any) => {
     // Set filter tab
     setFilterTab(preset.filterTab);
-    
+
     // Apply simple filters
     setFilterEmail(preset.simpleFilters.email);
     setFilterFirstName(preset.simpleFilters.firstName);
@@ -409,15 +411,15 @@ export function WebinarDetailPage({
     setFilterMaxAttendedWebinars(preset.simpleFilters.maxAttendedWebinars);
     setFilterMinPastMeetingDuration(preset.simpleFilters.minPastMeetingDuration);
     setFilterMaxPastMeetingDuration(preset.simpleFilters.maxPastMeetingDuration);
-    
+
     // Apply advanced filters
     setFilterLogic(preset.advancedFilters.logic);
     setFilterConditions(preset.advancedFilters.conditions);
-    
+
     setIsPresetDropdownOpen(false);
     toast.success(`Preset "${preset.name}" applied successfully!`);
   };
-  
+
   // Delete Filter Preset - Show Confirmation Dialog
   const handleDeleteFilterPreset = (presetId: string) => {
     // Generate random 6-digit code
@@ -427,7 +429,7 @@ export function WebinarDetailPage({
     setDeletePresetInput('');
     setShowDeletePresetDialog(true);
   };
-  
+
   // Confirm Delete Filter Preset
   const confirmDeleteFilterPreset = () => {
     if (deletePresetInput === deletePresetCode && deletePresetId) {
@@ -442,7 +444,7 @@ export function WebinarDetailPage({
       setIsPresetDropdownOpen(false);
     }
   };
-  
+
   // Calculate tooltip position based on available space
   const calculateTooltipPosition = (buttonElement: HTMLButtonElement) => {
     const buttonRect = buttonElement.getBoundingClientRect();
@@ -451,15 +453,15 @@ export function WebinarDetailPage({
     const tooltipWidth = Math.min(400, viewportWidth * 0.9);
     const tooltipHeight = 250; // Approximate tooltip height
     const margin = 16; // Margin from edges
-    
+
     const position: { top?: number; bottom?: number; left?: number; right?: number } = {};
-    
+
     // Calculate space available on all sides
     const spaceBelow = viewportHeight - buttonRect.bottom;
     const spaceAbove = buttonRect.top;
     const spaceRight = viewportWidth - buttonRect.right;
     const spaceLeft = buttonRect.left;
-    
+
     // Vertical positioning: prefer below, then above
     if (spaceBelow >= tooltipHeight + margin) {
       position.top = buttonRect.bottom + 8;
@@ -469,7 +471,7 @@ export function WebinarDetailPage({
       // Not enough space, center vertically
       position.top = Math.max(margin, (viewportHeight - tooltipHeight) / 2);
     }
-    
+
     // Horizontal positioning: prefer right-aligned, then left-aligned, then centered
     if (spaceRight >= tooltipWidth + margin) {
       position.right = viewportWidth - buttonRect.right;
@@ -479,10 +481,10 @@ export function WebinarDetailPage({
       // Not enough space, center horizontally
       position.left = Math.max(margin, (viewportWidth - tooltipWidth) / 2);
     }
-    
+
     return position;
   };
-  
+
   // Handle tooltip hover
   const handleTooltipHover = (presetId: string, buttonElement: HTMLButtonElement | null) => {
     if (buttonElement) {
@@ -491,7 +493,7 @@ export function WebinarDetailPage({
       setHoveredPresetId(presetId);
     }
   };
-  
+
   // Handle tooltip click
   const handleTooltipClick = (presetId: string, buttonElement: HTMLButtonElement | null) => {
     if (clickedPresetId === presetId) {
@@ -504,12 +506,12 @@ export function WebinarDetailPage({
       setClickedPresetId(presetId);
     }
   };
-  
+
   // Generate 300 dummy attendees data
   const generateAttendeesData = () => {
     const firstNames = ['Rahul', 'Priya', 'Amit', 'Sneha', 'Vikram', 'Anjali', 'Rajesh', 'Kavita', 'Suresh', 'Neha', 'Manoj', 'Pooja', 'Ravi', 'Divya', 'Karan', 'Shreya', 'Sandeep', 'Ritu', 'Anil', 'Meera', 'Vishal', 'Swati', 'Deepak', 'Anita', 'Gaurav', 'Nisha', 'Sanjay', 'Preeti', 'Arjun', 'Simran'];
     const lastNames = ['Sharma', 'Singh', 'Patel', 'Gupta', 'Kumar', 'Verma', 'Reddy', 'Nair', 'Desai', 'Yadav', 'Kapoor', 'Chopra', 'Mehta', 'Joshi', 'Mishra', 'Agarwal', 'Shah', 'Malhotra', 'Saxena', 'Pillai', 'Bhatt', 'Jain', 'Iyer', 'Rao', 'Pandey', 'Sinha', 'Bansal', 'Chauhan', 'Kulkarni', 'Ghosh'];
-    const statuses = ['Active', 'Pending', 'Converted', 'Lost'];
+    const statuses = ['Interested', 'Not Interested', 'Follow-Up Required', 'Converted', 'Asked to Call Later', 'Need More Information', 'Parent/Spouse Spoke', 'Language Barrier', 'Already Purchased', 'Wants Demo', 'Number Busy', 'Switched Off', 'Not Reachable / No Network', 'No Answer', 'Call Disconnected Immediately', 'Phone Number Invalid', 'Wrong Number', 'Fake Lead', 'Do Not Call Again', 'Abusive/Misbehaved', 'Technical Issue During Call', 'Irrelevant Lead'];
     const genders = ['Male', 'Female', 'Other'];
     const sources = ['WhatsApp', 'Email', 'Website', 'Referral', 'LinkedIn', 'Facebook', 'Instagram', 'Direct'];
     const locations = ['Mumbai', 'Delhi', 'Bangalore', 'Pune', 'Hyderabad', 'Chennai', 'Kolkata', 'Ahmedabad', 'Jaipur', 'Surat', 'Lucknow', 'Kanpur', 'Nagpur', 'Indore', 'Thane', 'Bhopal', 'Visakhapatnam', 'Patna', 'Vadodara', 'Ghaziabad'];
@@ -528,14 +530,14 @@ export function WebinarDetailPage({
       []
     ];
     const tagsList = [
-      ['VIP', 'Hot'], 
-      ['New', 'Priority'], 
-      ['Follow-up'], 
-      ['Cold'], 
-      ['Interested'], 
-      ['VIP'], 
-      ['Hot', 'Priority'], 
-      ['New'], 
+      ['VIP', 'Hot'],
+      ['New', 'Priority'],
+      ['Follow-up'],
+      ['Cold'],
+      ['Interested'],
+      ['VIP'],
+      ['Hot', 'Priority'],
+      ['New'],
       [],
       ['VIP', 'Hot', 'Priority', 'Urgent', 'High-Value'], // 5 tags
       ['New', 'Follow-up', 'Interested', 'Active', 'Premium'], // 5 tags
@@ -558,13 +560,13 @@ export function WebinarDetailPage({
       const month = String(((i % 12) + 1)).padStart(2, '0');
       const year = 2025;
       const date = `${day}-${month}-${year}`;
-      
+
       // Generate random time
       const hour = Math.floor(Math.random() * 12) + 1; // 1-12
       const minute = Math.floor(Math.random() * 60);
       const ampm = Math.random() > 0.5 ? 'AM' : 'PM';
       const time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')} ${ampm}`;
-      
+
       const tags = tagsList[i % tagsList.length];
       const enrollments = productsList[i % productsList.length];
       const registeredWebinars = Math.floor(Math.random() * 10) + 1;
@@ -573,7 +575,7 @@ export function WebinarDetailPage({
       const hours = Math.floor(totalMinutes / 60);
       const minutes = totalMinutes % 60;
       const pastWebinarDuration = `${hours}h ${minutes}m`;
-      
+
       // Generate past meeting duration in hh:mm format
       const meetingTotalMinutes = Math.floor(Math.random() * 180) + 15; // 15-195 minutes
       const meetingHours = Math.floor(meetingTotalMinutes / 60);
@@ -605,21 +607,21 @@ export function WebinarDetailPage({
   };
 
   const [attendeesData, setAttendeesData] = useState(generateAttendeesData());
-  
+
   // Calculate optimal column widths based on content
   const calculateOptimalWidths = () => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    
+
     ctx.font = '500 13px Inter, sans-serif';
-    
+
     const measureText = (text: string) => {
       return Math.ceil(ctx.measureText(text).width);
     };
-    
+
     // Start with header widths
-    const widths = {
+    const widths: { [key: string]: number } = {
       serialNo: Math.max(80, measureText('Serial No') + 40),
       name: Math.max(150, measureText('Name') + 40),
       email: Math.max(200, measureText('Email Address') + 40),
@@ -640,21 +642,21 @@ export function WebinarDetailPage({
       emailStatus: Math.max(150, measureText('Email Status') + 40),
       actions: Math.max(120, measureText('Actions') + 40)
     };
-    
+
     // Sample first 50 rows for width calculation
     const sampleData = attendeesData.slice(0, 50);
-    
+
     sampleData.forEach((attendee: any) => {
       // Name
       const fullName = `${attendee.firstName} ${attendee.lastName}`;
       widths.name = Math.max(widths.name, Math.min(300, measureText(fullName) + 40));
-      
+
       // Email
       widths.email = Math.max(widths.email, Math.min(350, measureText(attendee.email) + 40));
-      
+
       // Phone
       widths.phone = Math.max(widths.phone, Math.min(200, measureText(attendee.phone) + 40));
-      
+
       // Enrollments (products)
       if (attendee.enrollments && attendee.enrollments.length > 0) {
         const productBadgesWidth = attendee.enrollments.slice(0, 3).reduce((sum: number, p: string) => {
@@ -663,7 +665,7 @@ export function WebinarDetailPage({
         const totalWidth = productBadgesWidth + (attendee.enrollments.length > 3 ? 50 : 0);
         widths.company = Math.max(widths.company, Math.min(600, totalWidth + 40));
       }
-      
+
       // Tags
       if (attendee.tags && attendee.tags.length > 0) {
         const tagBadgesWidth = attendee.tags.slice(0, 3).reduce((sum: number, tag: string) => {
@@ -672,26 +674,26 @@ export function WebinarDetailPage({
         const totalTagWidth = tagBadgesWidth + (attendee.tags.length > 3 ? 50 : 0);
         widths.tags = Math.max(widths.tags, Math.min(400, totalTagWidth + 40));
       }
-      
+
       // Location
       widths.notes = Math.max(widths.notes, Math.min(200, measureText(attendee.location) + 40));
-      
+
       // Source
       widths.leadSource = Math.max(widths.leadSource, Math.min(180, measureText(attendee.source) + 40));
-      
+
       // Assigned To
       widths.assignedTo = Math.max(widths.assignedTo, Math.min(180, measureText(attendee.assignedTo) + 40));
-      
+
       // Date + Time
       const dateTime = `${attendee.date} ${attendee.time}`;
       widths.dateAdded = Math.max(widths.dateAdded, Math.min(220, measureText(dateTime) + 40));
     });
-    
+
     return widths;
   };
-  
+
   // Excel-style Column Resize Handlers
-  const handleMouseDownResize = (e: React.MouseEvent, columnKey: string) => {
+  const handleMouseDownResize = (e: React.MouseEvent, columnKey: keyof typeof columnWidths) => {
     e.preventDefault();
     e.stopPropagation();
     setResizingColumn(columnKey);
@@ -751,7 +753,7 @@ export function WebinarDetailPage({
   }, [isPresetDropdownOpen]);
 
   // Double-click to auto-fit individual column width
-  const handleDoubleClickResize = (columnKey: string) => {
+  const handleDoubleClickResize = (columnKey: keyof typeof columnWidths) => {
     const optimalWidths = calculateOptimalWidths();
     if (optimalWidths && optimalWidths[columnKey]) {
       setColumnWidths(prev => ({
@@ -770,7 +772,7 @@ export function WebinarDetailPage({
       toast.success('All columns auto-fitted!');
     }
   };
-  
+
   // Load presets and default preset from localStorage on mount
   useEffect(() => {
     const storedPresets = localStorage.getItem('webinar-column-presets');
@@ -782,13 +784,13 @@ export function WebinarDetailPage({
         console.error('Failed to parse stored presets');
       }
     }
-    
+
     // Load default preset
     const storedDefaultPreset = localStorage.getItem('webinar-default-preset');
     if (storedDefaultPreset) {
       setDefaultPresetId(storedDefaultPreset);
       setSelectedPreset(storedDefaultPreset);
-      
+
       // Apply default preset
       const allPresets = [...DEFAULT_PRESETS, ...(storedPresets ? JSON.parse(storedPresets) : [])];
       const preset = allPresets.find(p => p.id === storedDefaultPreset);
@@ -798,59 +800,59 @@ export function WebinarDetailPage({
       }
     }
   }, []);
-  
+
   // Column Customization Handlers
   const handleOpenColumnCustomizer = () => {
     setTempColumnOrder([...columnOrder]);
-    setTempColumnVisibility({...columnVisibility});
+    setTempColumnVisibility({ ...columnVisibility });
     setShowColumnCustomizer(true);
   };
-  
+
   const handleDragStart = (columnKey: string) => {
     const column = ALL_COLUMNS.find(col => col.key === columnKey);
     if (column?.locked) return; // Don't allow dragging locked columns
     setDraggedColumn(columnKey);
   };
-  
+
   // Reorder within visible columns
   const handleDragOver = (e: React.DragEvent, targetColumnKey: string) => {
     e.preventDefault();
     if (!draggedColumn || draggedColumn === targetColumnKey) return;
-    
+
     const draggedVisible = tempColumnVisibility[draggedColumn];
     const targetVisible = tempColumnVisibility[targetColumnKey];
-    
+
     // Only reorder if both are visible
     if (draggedVisible && targetVisible) {
       const column = ALL_COLUMNS.find(col => col.key === draggedColumn);
       const targetColumn = ALL_COLUMNS.find(col => col.key === targetColumnKey);
-      
+
       // Don't allow reordering if either is locked
       if (column?.locked || targetColumn?.locked) return;
-      
+
       const newOrder = [...tempColumnOrder];
       const draggedIndex = newOrder.indexOf(draggedColumn);
       const targetIndex = newOrder.indexOf(targetColumnKey);
-      
+
       newOrder.splice(draggedIndex, 1);
       newOrder.splice(targetIndex, 0, draggedColumn);
-      
+
       setTempColumnOrder(newOrder);
     }
   };
-  
+
   const handleDragEnd = () => {
     setDraggedColumn(null);
   };
-  
+
   // Drop zone handler for visible columns list
   const handleDropInVisible = (e: React.DragEvent) => {
     e.preventDefault();
     if (!draggedColumn) return;
-    
+
     const column = ALL_COLUMNS.find(col => col.key === draggedColumn);
     if (column?.locked) return;
-    
+
     // Move to visible
     setTempColumnVisibility(prev => ({
       ...prev,
@@ -858,19 +860,19 @@ export function WebinarDetailPage({
     }));
     setDraggedColumn(null);
   };
-  
+
   // Drop zone handler for hidden columns list
   const handleDropInHidden = (e: React.DragEvent) => {
     e.preventDefault();
     if (!draggedColumn) return;
-    
+
     const column = ALL_COLUMNS.find(col => col.key === draggedColumn);
     if (column?.locked) {
       toast.error('This column cannot be hidden');
       setDraggedColumn(null);
       return;
     }
-    
+
     // Move to hidden
     setTempColumnVisibility(prev => ({
       ...prev,
@@ -878,12 +880,12 @@ export function WebinarDetailPage({
     }));
     setDraggedColumn(null);
   };
-  
+
   // Allow drop
   const handleDragOverList = (e: React.DragEvent) => {
     e.preventDefault();
   };
-  
+
   const handleToggleVisibility = (columnKey: string) => {
     const column = ALL_COLUMNS.find(col => col.key === columnKey);
     if (column?.locked) {
@@ -895,14 +897,14 @@ export function WebinarDetailPage({
       [columnKey]: !prev[columnKey]
     }));
   };
-  
+
   const handleMoveToVisible = (columnKey: string) => {
     setTempColumnVisibility(prev => ({
       ...prev,
       [columnKey]: true
     }));
   };
-  
+
   const handleMoveToHidden = (columnKey: string) => {
     const column = ALL_COLUMNS.find(col => col.key === columnKey);
     if (column?.locked) {
@@ -914,62 +916,62 @@ export function WebinarDetailPage({
       [columnKey]: false
     }));
   };
-  
+
   const handleApplyColumns = () => {
     // Ensure proper order: serialNo first, email second, actions last
     const reorderedColumns = [...tempColumnOrder];
-    
+
     // Remove locked columns from their current positions
     const serialNoIndex = reorderedColumns.indexOf('serialNo');
     const emailIndex = reorderedColumns.indexOf('email');
     const actionsIndex = reorderedColumns.indexOf('actions');
-    
+
     if (serialNoIndex > -1) reorderedColumns.splice(serialNoIndex, 1);
     if (emailIndex > -1) reorderedColumns.splice(emailIndex, 1);
     if (actionsIndex > -1) reorderedColumns.splice(actionsIndex, 1);
-    
+
     // Reconstruct: serialNo first, email second, other columns, actions last
     const finalOrder = ['serialNo', 'email', ...reorderedColumns, 'actions'];
-    
+
     setColumnOrder(finalOrder);
     setColumnVisibility(tempColumnVisibility);
     setShowColumnCustomizer(false);
     toast.success('Column arrangement applied!');
   };
-  
+
   const handleResetColumns = () => {
     const defaultPreset = DEFAULT_PRESETS[0];
     setTempColumnOrder(defaultPreset.columnOrder);
     setTempColumnVisibility(defaultPreset.columnVisibility);
     toast.info('Reset to default arrangement');
   };
-  
+
   const handleSavePreset = () => {
     if (!newPresetName.trim()) {
       toast.error('Please enter a preset name');
       return;
     }
-    
+
     const newPreset: ColumnPreset = {
       id: `custom-${Date.now()}`,
       name: newPresetName,
       columnOrder: tempColumnOrder,
       columnVisibility: tempColumnVisibility
     };
-    
+
     const customPresets = savedPresets.filter(p => !DEFAULT_PRESETS.find(dp => dp.id === p.id));
     const updatedPresets = [...DEFAULT_PRESETS, ...customPresets, newPreset];
-    
+
     setSavedPresets(updatedPresets);
     setSelectedPreset(newPreset.id);
-    
+
     // Save to localStorage (only custom presets)
     localStorage.setItem('webinar-column-presets', JSON.stringify([...customPresets, newPreset]));
-    
+
     setNewPresetName('');
     toast.success(`Preset "${newPresetName}" saved!`);
   };
-  
+
   const handleLoadPreset = (presetId: string) => {
     const preset = savedPresets.find(p => p.id === presetId);
     if (preset) {
@@ -979,65 +981,73 @@ export function WebinarDetailPage({
       toast.success(`Loaded "${preset.name}"`);
     }
   };
-  
+
   const handleDeletePreset = (presetId: string) => {
     const preset = savedPresets.find(p => p.id === presetId);
     if (DEFAULT_PRESETS.find(p => p.id === presetId)) {
       toast.error('Cannot delete default presets');
       return;
     }
-    
+
     const updatedPresets = savedPresets.filter(p => p.id !== presetId);
     setSavedPresets(updatedPresets);
-    
+
     // Update localStorage
     const customPresets = updatedPresets.filter(p => !DEFAULT_PRESETS.find(dp => dp.id === p.id));
     localStorage.setItem('webinar-column-presets', JSON.stringify(customPresets));
-    
+
     if (selectedPreset === presetId) {
       setSelectedPreset('all-columns');
     }
-    
+
     toast.success(`Deleted "${preset?.name}"`);
   };
-  
+
   const handleSetDefaultPreset = (presetId: string) => {
     setDefaultPresetId(presetId);
     localStorage.setItem('webinar-default-preset', presetId);
     const preset = savedPresets.find(p => p.id === presetId);
     toast.success(`"${preset?.name}" set as default preset!`);
   };
-  
+
+  const handleImport = (data: any[]) => {
+    // This is a placeholder for actual import logic
+    // In a real app, this would involve sending data to the backend
+    console.log('Importing data:', data);
+    setShowImportModal(false);
+    toast.success(`${data.length} attendees imported successfully!`);
+  };
+
   // Get visible columns in order
   const getVisibleColumns = () => {
     // Filter out actions column (it's always last)
     const columnsWithoutActions = columnOrder.filter(key => key !== 'actions');
-    
+
     // Separate visible and hidden columns (excluding actions)
     const visibleCols = columnsWithoutActions
       .filter(key => columnVisibility[key])
       .map(key => ALL_COLUMNS.find(col => col.key === key))
       .filter(Boolean) as ColumnConfig[];
-    
+
     const hiddenCols = columnsWithoutActions
       .filter(key => !columnVisibility[key])
       .map(key => ALL_COLUMNS.find(col => col.key === key))
       .filter(Boolean) as ColumnConfig[];
-    
+
     // Get actions column
     const actionsColumn = ALL_COLUMNS.find(col => col.key === 'actions');
-    
+
     // Combine arrays and remove any duplicates by key
     const allColumns = [...visibleCols, ...hiddenCols, actionsColumn].filter(Boolean) as ColumnConfig[];
-    
+
     // Remove duplicates using a Map to ensure unique keys
     const uniqueColumns = Array.from(
       new Map(allColumns.map(col => [col.key, col])).values()
     );
-    
+
     return uniqueColumns;
   };
-  
+
   // Sorting function
   const handleSort = (column: string) => {
     if (sortColumn === column) {
@@ -1047,16 +1057,16 @@ export function WebinarDetailPage({
       setSortDirection('asc');
     }
   };
-  
+
   // Sort attendees data (with filtering applied)
   const getSortedAttendees = () => {
     const dataToSort = getFilteredAttendees();
     if (!sortColumn) return dataToSort;
-    
+
     const sorted = [...dataToSort].sort((a, b) => {
       let aValue = a[sortColumn as keyof typeof a];
       let bValue = b[sortColumn as keyof typeof b];
-      
+
       // Special handling for date column - combine date + time for accurate sorting
       if (sortColumn === 'date') {
         // Convert date (DD-MM-YYYY) and time (HH:MM AM/PM) to comparable timestamp
@@ -1064,50 +1074,49 @@ export function WebinarDetailPage({
           const [day, month, year] = dateStr.split('-').map(Number);
           const [timePart, meridian] = timeStr.split(' ');
           const [hours, minutes] = timePart.split(':').map(Number);
-          
+
           // Convert to 24-hour format
           let hour24 = hours;
           if (meridian === 'PM' && hours !== 12) hour24 += 12;
           if (meridian === 'AM' && hours === 12) hour24 = 0;
-          
+
           // Create date object and return timestamp
           return new Date(year, month - 1, day, hour24, minutes).getTime();
         };
-        
+
         const aTimestamp = parseDateTime(a.date, a.time);
         const bTimestamp = parseDateTime(b.date, b.time);
-        
+
         return sortDirection === 'asc' ? aTimestamp - bTimestamp : bTimestamp - aTimestamp;
       }
-      
+
       // Handle different data types
       if (typeof aValue === 'string' && typeof bValue === 'string') {
-        return sortDirection === 'asc' 
+        return sortDirection === 'asc'
           ? aValue.localeCompare(bValue)
           : bValue.localeCompare(aValue);
       }
-      
+
       if (typeof aValue === 'number' && typeof bValue === 'number') {
         return sortDirection === 'asc' ? aValue - bValue : bValue - aValue;
       }
-      
+
       return 0;
     });
-    
+
     return sorted;
   };
-  
-  // Generate unique MongoDB-style ID based on webinarId
-  const generateMongoId = (id: number): string => {
-    // Create a deterministic 24-character hex string
-    const timestamp = Math.floor(Date.now() / 1000).toString(16).padStart(8, '0');
-    const machineId = ((id * 12345) % 16777216).toString(16).padStart(6, '0');
-    const processId = ((id * 67890) % 65536).toString(16).padStart(4, '0');
-    const counter = (id * 11111).toString(16).padStart(6, '0').slice(-6);
-    return `${timestamp}${machineId}${processId}${counter}`;
-  };
 
-  const mongoId = generateMongoId(webinarId);
+  // Generate unique MongoDB-style ID based on webinarId
+  const mongoId = useMemo(() => {
+    // Create a deterministic 24-character hex string
+    // Use a fixed or ID-based timestamp to ensure stability
+    const timestamp = Math.floor(new Date('2024-01-01').getTime() / 1000).toString(16).padStart(8, '0');
+    const machineId = ((webinarId * 12345) % 16777216).toString(16).padStart(6, '0');
+    const processId = ((webinarId * 67890) % 65536).toString(16).padStart(4, '0');
+    const counter = (webinarId * 11111).toString(16).padStart(6, '0').slice(-6);
+    return `${timestamp}${machineId}${processId}${counter}`;
+  }, [webinarId]);
 
   // Mock data for reminders
   const [reminders, setReminders] = useState([
@@ -1171,8 +1180,8 @@ export function WebinarDetailPage({
     }
 
     if (editingReminder) {
-      setReminders(reminders.map(r => 
-        r.id === editingReminder 
+      setReminders(reminders.map(r =>
+        r.id === editingReminder
           ? { ...r, title: reminderTitle, message: reminderMessage, date: reminderDate, time: reminderTime }
           : r
       ));
@@ -1220,7 +1229,7 @@ export function WebinarDetailPage({
   const handleCopyWebinarName = () => {
     fallbackCopyToClipboard(webinarName, 'Webinar name copied!');
   };
-  
+
   const fallbackCopyToClipboard = (text: string, successMessage: string) => {
     const textArea = document.createElement('textarea');
     textArea.value = text;
@@ -1230,7 +1239,7 @@ export function WebinarDetailPage({
     document.body.appendChild(textArea);
     textArea.focus();
     textArea.select();
-    
+
     try {
       const successful = document.execCommand('copy');
       if (successful) {
@@ -1256,7 +1265,7 @@ export function WebinarDetailPage({
         },
       });
     }
-    
+
     document.body.removeChild(textArea);
   };
 
@@ -1300,25 +1309,25 @@ export function WebinarDetailPage({
   // Filter Functions
   const getFilteredAttendees = () => {
     let filtered = attendeesData;
-    
+
     // Apply simple filters - Updated for array-based filters
     if (filterEmail.length > 0) {
-      filtered = filtered.filter(a => 
+      filtered = filtered.filter(a =>
         filterEmail.some(email => a.email.toLowerCase().includes(email.toLowerCase()))
       );
     }
     if (filterFirstName.length > 0) {
-      filtered = filtered.filter(a => 
+      filtered = filtered.filter(a =>
         filterFirstName.some(name => a.firstName.toLowerCase().includes(name.toLowerCase()))
       );
     }
     if (filterLastName.length > 0) {
-      filtered = filtered.filter(a => 
+      filtered = filtered.filter(a =>
         filterLastName.some(name => a.lastName.toLowerCase().includes(name.toLowerCase()))
       );
     }
     if (filterPhone.length > 0) {
-      filtered = filtered.filter(a => 
+      filtered = filtered.filter(a =>
         filterPhone.some(phone => a.phone.includes(phone))
       );
     }
@@ -1332,7 +1341,7 @@ export function WebinarDetailPage({
       filtered = filtered.filter(a => filterGender.includes(a.gender));
     }
     if (filterLocation.length > 0) {
-      filtered = filtered.filter(a => 
+      filtered = filtered.filter(a =>
         filterLocation.some(loc => a.location.toLowerCase().includes(loc.toLowerCase()))
       );
     }
@@ -1340,14 +1349,14 @@ export function WebinarDetailPage({
       filtered = filtered.filter(a => filterSource.includes(a.source));
     }
     if (filterTags.length > 0) {
-      filtered = filtered.filter(a => 
-        a.tags.some((tag: string) => 
+      filtered = filtered.filter(a =>
+        a.tags.some((tag: string) =>
           filterTags.some(filterTag => tag.toLowerCase().includes(filterTag.toLowerCase()))
         )
       );
     }
     if (filterEnrollments.length > 0) {
-      filtered = filtered.filter(a => 
+      filtered = filtered.filter(a =>
         a.enrollments.some((enrollment: string) => filterEnrollments.includes(enrollment))
       );
     }
@@ -1399,7 +1408,7 @@ export function WebinarDetailPage({
         });
       }
     }
-    
+
     return filtered;
   };
 
@@ -1458,7 +1467,7 @@ export function WebinarDetailPage({
     if (filterMaxPastMeetingDuration) count++;
     return count;
   };
-  
+
   // Pagination calculations
   const sortedAttendees = getSortedAttendees();
   const activeFiltersCount = getActiveFiltersCount();
@@ -1476,31 +1485,41 @@ export function WebinarDetailPage({
     setCurrentPage(1); // Reset to first page
   };
 
-  // Generate page numbers for pagination
+  // Generate page numbers for pagination with ellipsis support
   const getPageNumbers = () => {
-    const pageNumbers = [];
+    const pageNumbers: (number | string)[] = [];
     const maxPagesToShow = 5;
-    
+
     if (totalPages <= maxPagesToShow) {
       for (let i = 1; i <= totalPages; i++) {
         pageNumbers.push(i);
       }
     } else {
-      if (currentPage <= 3) {
-        for (let i = 1; i <= maxPagesToShow; i++) {
-          pageNumbers.push(i);
-        }
-      } else if (currentPage >= totalPages - 2) {
-        for (let i = totalPages - maxPagesToShow + 1; i <= totalPages; i++) {
-          pageNumbers.push(i);
-        }
-      } else {
-        for (let i = currentPage - 2; i <= currentPage + 2; i++) {
-          pageNumbers.push(i);
-        }
+      // Always show page 1
+      pageNumbers.push(1);
+
+      if (currentPage > 3) {
+        pageNumbers.push('...');
+      }
+
+      // Show pages around current page
+      const start = Math.max(2, currentPage - 1);
+      const end = Math.min(totalPages - 1, currentPage + 1);
+
+      for (let i = start; i <= end; i++) {
+        pageNumbers.push(i);
+      }
+
+      if (currentPage < totalPages - 2) {
+        pageNumbers.push('...');
+      }
+
+      // Always show last page
+      if (totalPages > 1) {
+        pageNumbers.push(totalPages);
       }
     }
-    
+
     return pageNumbers;
   };
 
@@ -1516,7 +1535,7 @@ export function WebinarDetailPage({
     >
       <div className="h-full flex flex-col">
         {/* Top Header with Back Button */}
-        <div 
+        <div
           className="px-6 py-4 border-b grid grid-cols-3 items-start gap-4"
           style={{
             backgroundColor: theme === 'dark' ? '#1f2937' : 'white',
@@ -1598,8 +1617,8 @@ export function WebinarDetailPage({
                   fontFamily: 'Inter, sans-serif',
                   fontSize: '14px',
                   fontWeight: 700,
-                  color: activeTab === tab 
-                    ? '#22B573' 
+                  color: activeTab === tab
+                    ? '#22B573'
                     : theme === 'dark' ? '#94a3b8' : '#64748b',
                   borderBottom: activeTab === tab ? '3px solid #22B573' : '3px solid transparent',
                 }}
@@ -1647,7 +1666,7 @@ export function WebinarDetailPage({
         {/* Content Area with Tabs */}
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Tab Content */}
-          <div 
+          <div
             className="flex-1 overflow-y-auto p-6"
             style={{
               backgroundColor: theme === 'dark' ? '#111827' : '#f3f4f6'
@@ -1990,17 +2009,17 @@ export function WebinarDetailPage({
                                           <Star className="w-6 h-6" style={{ color: '#8b5cf6' }} />
                                         </div>
                                         <div>
-                                          <h3 style={{ 
-                                            fontFamily: 'Inter, sans-serif', 
-                                            fontSize: '20px', 
-                                            fontWeight: 700, 
+                                          <h3 style={{
+                                            fontFamily: 'Inter, sans-serif',
+                                            fontSize: '20px',
+                                            fontWeight: 700,
                                             color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
                                           }}>
                                             Filter Presets
                                           </h3>
-                                          <p style={{ 
-                                            fontFamily: 'Inter, sans-serif', 
-                                            fontSize: '13px', 
+                                          <p style={{
+                                            fontFamily: 'Inter, sans-serif',
+                                            fontSize: '13px',
                                             color: '#64748b',
                                             marginTop: '2px'
                                           }}>
@@ -2022,209 +2041,209 @@ export function WebinarDetailPage({
 
                                   {/* Presets List */}
                                   <div className="flex-1 overflow-y-auto p-6" style={{ maxHeight: '60vh' }}>
-                                  {filterPresets.length === 0 ? (
-                                    <div className="flex flex-col items-center justify-center py-8">
-                                      <Star className="w-12 h-12 mb-3" style={{ color: '#8b5cf6' }} />
-                                      <p style={{ 
-                                        fontFamily: 'Inter, sans-serif', 
-                                        fontSize: '14px', 
-                                        fontWeight: 600,
-                                        color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
-                                      }}>
-                                        No Saved Presets
-                                      </p>
-                                      <p style={{ 
-                                        fontFamily: 'Inter, sans-serif', 
-                                        fontSize: '12px', 
-                                        color: '#64748b',
-                                        marginTop: '4px',
-                                        textAlign: 'center'
-                                      }}>
-                                        Save filter configurations for quick access
-                                      </p>
-                                    </div>
-                                  ) : (
-                                    <div className="space-y-2">
-                                      {filterPresets.map((preset) => (
-                                        <div
-                                          key={preset.id}
-                                          className="p-4 rounded-lg border transition-all duration-300 hover:shadow-md"
-                                          style={{
-                                            borderColor: theme === 'dark' ? '#374151' : '#e5e7eb',
-                                            backgroundColor: theme === 'dark' ? '#374151' : '#f9fafb'
-                                          }}
-                                        >
-                                          <div className="flex items-start justify-between gap-4">
-                                            {/* Left Side - Info & Details */}
-                                            <div className="flex-1 min-w-0">
-                                              <div className="flex items-center gap-2 mb-2">
-                                                <Star className="w-4 h-4 flex-shrink-0" style={{ color: '#8b5cf6' }} />
-                                                <h4 
-                                                  className="truncate"
-                                                  style={{ 
-                                                    fontFamily: 'Inter, sans-serif', 
-                                                    fontSize: '15px', 
-                                                    fontWeight: 600,
-                                                    color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
-                                                  }}
-                                                >
-                                                  {preset.name}
-                                                </h4>
-                                              </div>
-                                              
-                                              <div className="flex items-center gap-2 mb-3 flex-wrap">
-                                                <span style={{ 
-                                                  fontFamily: 'Inter, sans-serif', 
-                                                  fontSize: '11px', 
-                                                  color: '#64748b'
-                                                }}>
-                                                  {new Date(preset.timestamp).toLocaleDateString('en-IN', { 
-                                                    day: 'numeric', 
-                                                    month: 'short',
-                                                    year: 'numeric'
-                                                  })}
-                                                </span>
-                                                <span 
-                                                  className="px-2 py-0.5 rounded"
-                                                  style={{ 
-                                                    fontFamily: 'Inter, sans-serif', 
-                                                    fontSize: '10px', 
-                                                    fontWeight: 600,
-                                                    backgroundColor: preset.filterTab === 'simple' ? 'rgba(34, 181, 115, 0.1)' : 'rgba(59, 130, 246, 0.1)',
-                                                    color: preset.filterTab === 'simple' ? '#22B573' : '#3b82f6'
-                                                  }}
-                                                >
-                                                  {preset.filterTab === 'simple' ? 'Simple Filter' : 'Advanced Filter'}
-                                                </span>
-                                              </div>
-
-                                              {/* Filter Details */}
-                                              <div className="space-y-1">
-                                                {/* Filter Summary with Count */}
+                                    {filterPresets.length === 0 ? (
+                                      <div className="flex flex-col items-center justify-center py-8">
+                                        <Star className="w-12 h-12 mb-3" style={{ color: '#8b5cf6' }} />
+                                        <p style={{
+                                          fontFamily: 'Inter, sans-serif',
+                                          fontSize: '14px',
+                                          fontWeight: 600,
+                                          color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
+                                        }}>
+                                          No Saved Presets
+                                        </p>
+                                        <p style={{
+                                          fontFamily: 'Inter, sans-serif',
+                                          fontSize: '12px',
+                                          color: '#64748b',
+                                          marginTop: '4px',
+                                          textAlign: 'center'
+                                        }}>
+                                          Save filter configurations for quick access
+                                        </p>
+                                      </div>
+                                    ) : (
+                                      <div className="space-y-2">
+                                        {filterPresets.map((preset) => (
+                                          <div
+                                            key={preset.id}
+                                            className="p-4 rounded-lg border transition-all duration-300 hover:shadow-md"
+                                            style={{
+                                              borderColor: theme === 'dark' ? '#374151' : '#e5e7eb',
+                                              backgroundColor: theme === 'dark' ? '#374151' : '#f9fafb'
+                                            }}
+                                          >
+                                            <div className="flex items-start justify-between gap-4">
+                                              {/* Left Side - Info & Details */}
+                                              <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2 mb-2">
-                                                  <div className="flex items-center gap-2 flex-1">
-                                                    {preset.filterTab === 'simple' ? (
-                                                      <>
-                                                        {(() => {
-                                                          let count = 0;
-                                                          // Count all simple filters
-                                                          if (preset.simpleFilters?.email?.length > 0) count++;
-                                                          if (preset.simpleFilters?.firstName?.length > 0) count++;
-                                                          if (preset.simpleFilters?.lastName?.length > 0) count++;
-                                                          if (preset.simpleFilters?.phone?.length > 0) count++;
-                                                          if (preset.simpleFilters?.assignedTo?.length > 0) count++;
-                                                          if (preset.simpleFilters?.status?.length > 0) count++;
-                                                          if (preset.simpleFilters?.gender?.length > 0) count++;
-                                                          if (preset.simpleFilters?.location?.length > 0) count++;
-                                                          if (preset.simpleFilters?.source?.length > 0) count++;
-                                                          if (preset.simpleFilters?.tags?.length > 0) count++;
-                                                          if (preset.simpleFilters?.enrollments?.length > 0) count++;
-                                                          if (preset.simpleFilters?.minRegisteredWebinars) count++;
-                                                          if (preset.simpleFilters?.maxRegisteredWebinars) count++;
-                                                          if (preset.simpleFilters?.minAttendedWebinars) count++;
-                                                          if (preset.simpleFilters?.maxAttendedWebinars) count++;
-                                                          if (preset.simpleFilters?.minPastMeetingDuration) count++;
-                                                          if (preset.simpleFilters?.maxPastMeetingDuration) count++;
-                                                          
-                                                          return (
-                                                            <span 
-                                                              className="px-2.5 py-1 rounded-full"
-                                                              style={{ 
-                                                                backgroundColor: count > 0 ? 'rgba(34, 181, 115, 0.15)' : 'rgba(148, 163, 184, 0.15)',
-                                                                border: `1.5px solid ${count > 0 ? '#22B573' : '#94a3b8'}`,
-                                                                color: count > 0 ? '#22B573' : '#94a3b8',
-                                                                fontFamily: 'Inter, sans-serif',
-                                                                fontSize: '11px',
-                                                                fontWeight: 700
-                                                              }}
-                                                            >
-                                                              {count} Filter{count !== 1 ? 's' : ''} Applied
-                                                            </span>
-                                                          );
-                                                        })()}
-                                                      </>
-                                                    ) : (
-                                                      <span 
-                                                        className="px-2.5 py-1 rounded-full"
-                                                        style={{ 
-                                                          backgroundColor: preset.advancedFilters?.conditions?.length > 0 ? 'rgba(59, 130, 246, 0.15)' : 'rgba(148, 163, 184, 0.15)',
-                                                          border: `1.5px solid ${preset.advancedFilters?.conditions?.length > 0 ? '#3b82f6' : '#94a3b8'}`,
-                                                          color: preset.advancedFilters?.conditions?.length > 0 ? '#3b82f6' : '#94a3b8',
-                                                          fontFamily: 'Inter, sans-serif',
-                                                          fontSize: '11px',
-                                                          fontWeight: 700
+                                                  <Star className="w-4 h-4 flex-shrink-0" style={{ color: '#8b5cf6' }} />
+                                                  <h4
+                                                    className="truncate"
+                                                    style={{
+                                                      fontFamily: 'Inter, sans-serif',
+                                                      fontSize: '15px',
+                                                      fontWeight: 600,
+                                                      color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
+                                                    }}
+                                                  >
+                                                    {preset.name}
+                                                  </h4>
+                                                </div>
+
+                                                <div className="flex items-center gap-2 mb-3 flex-wrap">
+                                                  <span style={{
+                                                    fontFamily: 'Inter, sans-serif',
+                                                    fontSize: '11px',
+                                                    color: '#64748b'
+                                                  }}>
+                                                    {new Date(preset.timestamp).toLocaleDateString('en-IN', {
+                                                      day: 'numeric',
+                                                      month: 'short',
+                                                      year: 'numeric'
+                                                    })}
+                                                  </span>
+                                                  <span
+                                                    className="px-2 py-0.5 rounded"
+                                                    style={{
+                                                      fontFamily: 'Inter, sans-serif',
+                                                      fontSize: '10px',
+                                                      fontWeight: 600,
+                                                      backgroundColor: preset.filterTab === 'simple' ? 'rgba(34, 181, 115, 0.1)' : 'rgba(59, 130, 246, 0.1)',
+                                                      color: preset.filterTab === 'simple' ? '#22B573' : '#3b82f6'
+                                                    }}
+                                                  >
+                                                    {preset.filterTab === 'simple' ? 'Simple Filter' : 'Advanced Filter'}
+                                                  </span>
+                                                </div>
+
+                                                {/* Filter Details */}
+                                                <div className="space-y-1">
+                                                  {/* Filter Summary with Count */}
+                                                  <div className="flex items-center gap-2 mb-2">
+                                                    <div className="flex items-center gap-2 flex-1">
+                                                      {preset.filterTab === 'simple' ? (
+                                                        <>
+                                                          {(() => {
+                                                            let count = 0;
+                                                            // Count all simple filters
+                                                            if (preset.simpleFilters?.email?.length > 0) count++;
+                                                            if (preset.simpleFilters?.firstName?.length > 0) count++;
+                                                            if (preset.simpleFilters?.lastName?.length > 0) count++;
+                                                            if (preset.simpleFilters?.phone?.length > 0) count++;
+                                                            if (preset.simpleFilters?.assignedTo?.length > 0) count++;
+                                                            if (preset.simpleFilters?.status?.length > 0) count++;
+                                                            if (preset.simpleFilters?.gender?.length > 0) count++;
+                                                            if (preset.simpleFilters?.location?.length > 0) count++;
+                                                            if (preset.simpleFilters?.source?.length > 0) count++;
+                                                            if (preset.simpleFilters?.tags?.length > 0) count++;
+                                                            if (preset.simpleFilters?.enrollments?.length > 0) count++;
+                                                            if (preset.simpleFilters?.minRegisteredWebinars) count++;
+                                                            if (preset.simpleFilters?.maxRegisteredWebinars) count++;
+                                                            if (preset.simpleFilters?.minAttendedWebinars) count++;
+                                                            if (preset.simpleFilters?.maxAttendedWebinars) count++;
+                                                            if (preset.simpleFilters?.minPastMeetingDuration) count++;
+                                                            if (preset.simpleFilters?.maxPastMeetingDuration) count++;
+
+                                                            return (
+                                                              <span
+                                                                className="px-2.5 py-1 rounded-full"
+                                                                style={{
+                                                                  backgroundColor: count > 0 ? 'rgba(34, 181, 115, 0.15)' : 'rgba(148, 163, 184, 0.15)',
+                                                                  border: `1.5px solid ${count > 0 ? '#22B573' : '#94a3b8'}`,
+                                                                  color: count > 0 ? '#22B573' : '#94a3b8',
+                                                                  fontFamily: 'Inter, sans-serif',
+                                                                  fontSize: '11px',
+                                                                  fontWeight: 700
+                                                                }}
+                                                              >
+                                                                {count} Filter{count !== 1 ? 's' : ''} Applied
+                                                              </span>
+                                                            );
+                                                          })()}
+                                                        </>
+                                                      ) : (
+                                                        <span
+                                                          className="px-2.5 py-1 rounded-full"
+                                                          style={{
+                                                            backgroundColor: preset.advancedFilters?.conditions?.length > 0 ? 'rgba(59, 130, 246, 0.15)' : 'rgba(148, 163, 184, 0.15)',
+                                                            border: `1.5px solid ${preset.advancedFilters?.conditions?.length > 0 ? '#3b82f6' : '#94a3b8'}`,
+                                                            color: preset.advancedFilters?.conditions?.length > 0 ? '#3b82f6' : '#94a3b8',
+                                                            fontFamily: 'Inter, sans-serif',
+                                                            fontSize: '11px',
+                                                            fontWeight: 700
+                                                          }}
+                                                        >
+                                                          {preset.advancedFilters?.conditions?.length || 0} Condition{preset.advancedFilters?.conditions?.length !== 1 ? 's' : ''}
+                                                        </span>
+                                                      )}
+                                                    </div>
+
+                                                    {/* Eye Button with Tooltip */}
+                                                    <div>
+                                                      <button
+                                                        ref={(el) => { eyeButtonRefs.current[preset.id] = el; }}
+                                                        onClick={() => handleTooltipClick(preset.id, eyeButtonRefs.current[preset.id])}
+                                                        className="p-1.5 rounded-lg transition-all duration-300 hover:shadow-md"
+                                                        style={{
+                                                          backgroundColor: clickedPresetId === preset.id ? 'rgba(34, 181, 115, 0.1)' : (theme === 'dark' ? '#1f2937' : '#f3f4f6'),
+                                                          border: `1px solid ${clickedPresetId === preset.id ? '#22B573' : (theme === 'dark' ? '#374151' : '#e5e7eb')}`
                                                         }}
+                                                        title="View filter details"
                                                       >
-                                                        {preset.advancedFilters?.conditions?.length || 0} Condition{preset.advancedFilters?.conditions?.length !== 1 ? 's' : ''}
-                                                      </span>
-                                                    )}
-                                                  </div>
-                                                  
-                                                  {/* Eye Button with Tooltip */}
-                                                  <div>
-                                                    <button
-                                                      ref={(el) => { eyeButtonRefs.current[preset.id] = el; }}
-                                                      onClick={() => handleTooltipClick(preset.id, eyeButtonRefs.current[preset.id])}
-                                                      className="p-1.5 rounded-lg transition-all duration-300 hover:shadow-md"
-                                                      style={{
-                                                        backgroundColor: clickedPresetId === preset.id ? 'rgba(34, 181, 115, 0.1)' : (theme === 'dark' ? '#1f2937' : '#f3f4f6'),
-                                                        border: `1px solid ${clickedPresetId === preset.id ? '#22B573' : (theme === 'dark' ? '#374151' : '#e5e7eb')}`
-                                                      }}
-                                                      title="View filter details"
-                                                    >
-                                                      <Eye className="w-4 h-4" style={{ color: clickedPresetId === preset.id ? '#22B573' : '#64748b', transition: 'color 0.3s ease' }} />
-                                                    </button>
+                                                        <Eye className="w-4 h-4" style={{ color: clickedPresetId === preset.id ? '#22B573' : '#64748b', transition: 'color 0.3s ease' }} />
+                                                      </button>
+                                                    </div>
                                                   </div>
                                                 </div>
                                               </div>
-                                            </div>
 
-                                            {/* Right Side - Action Buttons */}
-                                            <div className="flex items-center gap-2 flex-shrink-0">
-                                              <button
-                                                onClick={() => {
-                                                  handleApplyFilterPreset(preset);
-                                                  setIsPresetDropdownOpen(false);
-                                                }}
-                                                className="flex items-center gap-1.5 px-4 py-2 rounded-lg transition-all duration-300 hover:shadow-md"
-                                                style={{
-                                                  backgroundColor: '#22B573',
-                                                  color: 'white',
-                                                  fontFamily: 'Inter, sans-serif',
-                                                  fontSize: '13px',
-                                                  fontWeight: 600,
-                                                  textAlign: 'center'
-                                                }}
-                                              >
-                                                Apply Filter
-                                              </button>
-                                              <button
-                                                onClick={() => handleDeleteFilterPreset(preset.id)}
-                                                className="p-2 rounded-lg transition-all duration-300 hover:shadow-md"
-                                                style={{
-                                                  backgroundColor: theme === 'dark' ? '#4b5563' : '#f3f4f6',
-                                                  color: '#ef4444'
-                                                }}
-                                              >
-                                                <Trash2 className="w-4 h-4" />
-                                              </button>
+                                              {/* Right Side - Action Buttons */}
+                                              <div className="flex items-center gap-2 flex-shrink-0">
+                                                <button
+                                                  onClick={() => {
+                                                    handleApplyFilterPreset(preset);
+                                                    setIsPresetDropdownOpen(false);
+                                                  }}
+                                                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg transition-all duration-300 hover:shadow-md"
+                                                  style={{
+                                                    backgroundColor: '#22B573',
+                                                    color: 'white',
+                                                    fontFamily: 'Inter, sans-serif',
+                                                    fontSize: '13px',
+                                                    fontWeight: 600,
+                                                    textAlign: 'center'
+                                                  }}
+                                                >
+                                                  Apply Filter
+                                                </button>
+                                                <button
+                                                  onClick={() => handleDeleteFilterPreset(preset.id)}
+                                                  className="p-2 rounded-lg transition-all duration-300 hover:shadow-md"
+                                                  style={{
+                                                    backgroundColor: theme === 'dark' ? '#4b5563' : '#f3f4f6',
+                                                    color: '#ef4444'
+                                                  }}
+                                                >
+                                                  <Trash2 className="w-4 h-4" />
+                                                </button>
+                                              </div>
                                             </div>
                                           </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                  {clickedPresetId && (() => {
+                                    const preset = filterPresets.find(p => p.id === clickedPresetId);
+                                    return preset ? (
+                                      <div ref={tooltipRef}>
+                                        <FilterPresetTooltip preset={preset} position={tooltipPosition} />
+                                      </div>
+                                    ) : null;
+                                  })()}
                                 </div>
-                                {clickedPresetId && (() => {
-                                  const preset = filterPresets.find(p => p.id === clickedPresetId);
-                                  return preset ? (
-                                    <div ref={tooltipRef}>
-                                      <FilterPresetTooltip preset={preset} position={tooltipPosition} />
-                                    </div>
-                                  ) : null;
-                                })()}
                               </div>
-                            </div>
                             )}
                           </div>
 
@@ -2277,9 +2296,9 @@ export function WebinarDetailPage({
                   </div>
 
                   {/* Table Container with Auto Horizontal Scroll */}
-                  <div 
-                    style={{ 
-                      flex: 1, 
+                  <div
+                    style={{
+                      flex: 1,
                       overflowY: 'auto',
                       overflowX: 'auto',
                       maxHeight: '650px'
@@ -2358,7 +2377,7 @@ export function WebinarDetailPage({
                           }}
                         >
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.serialNo}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('id')}
                             >
@@ -2379,7 +2398,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.email}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('email')}
                             >
@@ -2400,7 +2419,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.phone}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('phone')}
                             >
@@ -2421,7 +2440,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.assignedTo}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('assignedTo')}
                             >
@@ -2442,7 +2461,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.name}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('firstName')}
                             >
@@ -2463,7 +2482,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.name}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('lastName')}
                             >
@@ -2484,7 +2503,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.leadStatus}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('status')}
                             >
@@ -2505,7 +2524,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.state}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('gender')}
                             >
@@ -2526,7 +2545,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.city}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('location')}
                             >
@@ -2547,7 +2566,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.leadSource}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('source')}
                             >
@@ -2568,7 +2587,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.dateAdded}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('date')}
                             >
@@ -2600,7 +2619,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.company}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('enrollments')}
                             >
@@ -2621,7 +2640,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.designation}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('registeredWebinars')}
                             >
@@ -2642,7 +2661,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.country}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('attendedWebinars')}
                             >
@@ -2663,7 +2682,7 @@ export function WebinarDetailPage({
                             />
                           </th>
                           <th className="px-3 py-3 text-left" style={{ width: `${columnWidths.lastActivity}px` }}>
-                            <div 
+                            <div
                               className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                               onClick={() => handleSort('pastWebinarDuration')}
                             >
@@ -2683,9 +2702,9 @@ export function WebinarDetailPage({
                               title="Drag to resize | Double-click to auto-fit"
                             />
                           </th>
-                          <th 
-                            className="px-3 py-3 text-left" 
-                            style={{ 
+                          <th
+                            className="px-3 py-3 text-left"
+                            style={{
                               width: `${columnWidths.actions}px`,
                               position: 'sticky',
                               right: 0,
@@ -2704,13 +2723,13 @@ export function WebinarDetailPage({
                       {false && <tbody>
                         {currentAttendees.map((attendee, index) => {
                           const statusColor = attendee.status === 'Active' ? '#22B573' : attendee.status === 'Pending' ? '#FF6B35' : attendee.status === 'Converted' ? '#3b82f6' : '#ef4444';
-                          
+
                           // Calculate serial number based on chronological order (oldest = #1, latest = #300)
                           // If descending (latest first), reverse the numbering
-                          const serialNumber = sortDirection === 'desc' 
+                          const serialNumber = sortDirection === 'desc'
                             ? sortedAttendees.length - (indexOfFirstItem + index)
                             : indexOfFirstItem + index + 1;
-                          
+
                           return (
                             <tr
                               key={attendee.id}
@@ -2751,11 +2770,11 @@ export function WebinarDetailPage({
                                 </span>
                               </td>
                               <td className="px-3 py-3">
-                                <span 
+                                <span
                                   className="px-2 py-1 rounded-full inline-block"
-                                  style={{ 
-                                    fontFamily: 'Inter, sans-serif', 
-                                    fontSize: '11px', 
+                                  style={{
+                                    fontFamily: 'Inter, sans-serif',
+                                    fontSize: '11px',
                                     fontWeight: 700,
                                     backgroundColor: `${statusColor}20`,
                                     color: statusColor
@@ -2787,12 +2806,12 @@ export function WebinarDetailPage({
                               <td className="px-3 py-3">
                                 <div className="flex gap-1 flex-wrap items-center">
                                   {attendee.tags.slice(0, 3).map((tag, index) => (
-                                    <span 
+                                    <span
                                       key={index}
                                       className="px-2 py-1 rounded"
-                                      style={{ 
-                                        fontFamily: 'Inter, sans-serif', 
-                                        fontSize: '10px', 
+                                      style={{
+                                        fontFamily: 'Inter, sans-serif',
+                                        fontSize: '10px',
                                         fontWeight: 600,
                                         backgroundColor: theme === 'dark' ? '#374151' : '#e5e7eb',
                                         color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
@@ -2802,11 +2821,11 @@ export function WebinarDetailPage({
                                     </span>
                                   ))}
                                   {attendee.tags.length > 3 && (
-                                    <span 
+                                    <span
                                       className="px-2 py-1 rounded"
-                                      style={{ 
-                                        fontFamily: 'Inter, sans-serif', 
-                                        fontSize: '10px', 
+                                      style={{
+                                        fontFamily: 'Inter, sans-serif',
+                                        fontSize: '10px',
                                         fontWeight: 700,
                                         backgroundColor: theme === 'dark' ? '#22B573' : '#22B573',
                                         color: '#ffffff'
@@ -2820,11 +2839,11 @@ export function WebinarDetailPage({
                               <td className="px-3 py-3">
                                 <div className="flex items-center gap-1.5" style={{ flexWrap: 'nowrap', overflow: 'hidden' }}>
                                   {attendee.enrollments.length === 0 ? (
-                                    <span 
+                                    <span
                                       className="px-2 py-1 rounded inline-block"
-                                      style={{ 
-                                        fontFamily: 'Inter, sans-serif', 
-                                        fontSize: '11px', 
+                                      style={{
+                                        fontFamily: 'Inter, sans-serif',
+                                        fontSize: '11px',
                                         fontWeight: 500,
                                         backgroundColor: theme === 'dark' ? '#374151' : '#f1f5f9',
                                         color: theme === 'dark' ? '#9ca3af' : '#64748b',
@@ -2836,12 +2855,12 @@ export function WebinarDetailPage({
                                   ) : (
                                     <>
                                       {attendee.enrollments.slice(0, 3).map((product: string, idx: number) => (
-                                        <span 
+                                        <span
                                           key={idx}
                                           className="px-2 py-1 rounded inline-block"
-                                          style={{ 
-                                            fontFamily: 'Inter, sans-serif', 
-                                            fontSize: '11px', 
+                                          style={{
+                                            fontFamily: 'Inter, sans-serif',
+                                            fontSize: '11px',
                                             fontWeight: 600,
                                             backgroundColor: '#3b82f6',
                                             color: '#ffffff',
@@ -2853,11 +2872,11 @@ export function WebinarDetailPage({
                                         </span>
                                       ))}
                                       {attendee.enrollments.length > 3 && (
-                                        <span 
+                                        <span
                                           className="px-2 py-1 rounded inline-block"
-                                          style={{ 
-                                            fontFamily: 'Inter, sans-serif', 
-                                            fontSize: '10px', 
+                                          style={{
+                                            fontFamily: 'Inter, sans-serif',
+                                            fontSize: '10px',
                                             fontWeight: 700,
                                             backgroundColor: theme === 'dark' ? '#22B573' : '#22B573',
                                             color: '#ffffff',
@@ -2887,7 +2906,7 @@ export function WebinarDetailPage({
                                   {attendee.pastWebinarDuration}
                                 </span>
                               </td>
-                              <td 
+                              <td
                                 className="px-3 py-3"
                                 style={{
                                   position: 'sticky',
@@ -2921,7 +2940,7 @@ export function WebinarDetailPage({
                   </div>
 
                   {/* Pagination Section */}
-                  <div 
+                  <div
                     className="p-4 border-t flex items-center justify-between"
                     style={{
                       backgroundColor: theme === 'dark' ? '#1f2937' : 'white',
@@ -3022,24 +3041,41 @@ export function WebinarDetailPage({
 
                       {/* Page Numbers */}
                       <div className="flex items-center gap-1">
-                        {getPageNumbers().map((page) => (
-                          <button
-                            key={page}
-                            className="w-10 h-10 rounded-lg transition-all duration-200 hover:shadow-md"
-                            style={{
-                              fontFamily: 'Inter, sans-serif',
-                              fontSize: '14px',
-                              fontWeight: 600,
-                              backgroundColor: page === currentPage ? '#3b82f6' : 'transparent',
-                              color: page === currentPage ? 'white' : theme === 'dark' ? '#f1f5f9' : '#1e293b',
-                              border: page === currentPage ? 'none' : `1px solid ${theme === 'dark' ? '#374151' : '#e5e7eb'}`,
-                              textAlign: 'center'
-                            }}
-                            onClick={() => handlePageChange(page)}
-                          >
-                            {page}
-                          </button>
-                        ))}
+                        {getPageNumbers().map((page, index) => {
+                          if (page === '...') {
+                            return (
+                              <span
+                                key={`ellipsis-${index}`}
+                                style={{
+                                  fontFamily: 'Inter, sans-serif',
+                                  fontSize: '14px',
+                                  color: '#64748b',
+                                  padding: '0 8px'
+                                }}
+                              >
+                                ...
+                              </span>
+                            );
+                          }
+                          return (
+                            <button
+                              key={page}
+                              className="w-10 h-10 rounded-lg transition-all duration-200 hover:shadow-md"
+                              style={{
+                                fontFamily: 'Inter, sans-serif',
+                                fontSize: '14px',
+                                fontWeight: 600,
+                                backgroundColor: page === currentPage ? '#3b82f6' : 'transparent',
+                                color: page === currentPage ? 'white' : theme === 'dark' ? '#f1f5f9' : '#1e293b',
+                                border: page === currentPage ? 'none' : `1px solid ${theme === 'dark' ? '#374151' : '#e5e7eb'}`,
+                                textAlign: 'center'
+                              }}
+                              onClick={() => handlePageChange(page as number)}
+                            >
+                              {page}
+                            </button>
+                          );
+                        })}
                       </div>
 
                       {/* Next Button */}
@@ -3627,17 +3663,17 @@ export function WebinarDetailPage({
                         <Settings2 className="w-6 h-6" style={{ color: '#22B573' }} />
                       </div>
                       <div>
-                        <h3 style={{ 
-                          fontFamily: 'Inter, sans-serif', 
-                          fontSize: '20px', 
-                          fontWeight: 700, 
+                        <h3 style={{
+                          fontFamily: 'Inter, sans-serif',
+                          fontSize: '20px',
+                          fontWeight: 700,
                           color: theme === 'dark' ? '#f1f5f9' : '#1e293b'
                         }}>
                           Customize Columns
                         </h3>
-                        <p style={{ 
-                          fontFamily: 'Inter, sans-serif', 
-                          fontSize: '13px', 
+                        <p style={{
+                          fontFamily: 'Inter, sans-serif',
+                          fontSize: '13px',
                           color: '#64748b',
                           marginTop: '2px'
                         }}>
@@ -3663,7 +3699,7 @@ export function WebinarDetailPage({
                     {tempColumnOrder.map((columnKey, index) => {
                       const column = ALL_COLUMNS.find(c => c.key === columnKey);
                       if (!column) return null;
-                      
+
                       return (
                         <div
                           key={column.key}
@@ -3745,10 +3781,10 @@ export function WebinarDetailPage({
                   >
                     Cancel
                   </button>
-                  
+
                   <div className="flex items-center gap-3">
                     <button
-                      onClick={handleResetToDefault}
+                      onClick={handleResetColumns}
                       className="px-6 py-2.5 rounded-lg border-2 transition-all duration-300 hover:shadow-md flex items-center gap-2"
                       style={{
                         borderColor: '#ef4444',
@@ -3763,9 +3799,9 @@ export function WebinarDetailPage({
                       <RotateCcw className="w-4 h-4" />
                       Reset to Default
                     </button>
-                    
+
                     <button
-                      onClick={handleSaveColumnCustomization}
+                      onClick={handleApplyColumns}
                       className="px-6 py-2.5 rounded-lg transition-all duration-300 hover:opacity-90 flex items-center gap-2"
                       style={{
                         backgroundColor: '#22B573',
@@ -3807,21 +3843,21 @@ export function WebinarDetailPage({
                 <div className="px-6 py-4 border-b grid grid-cols-3 items-start gap-4" style={{ borderColor: theme === 'dark' ? '#374151' : '#e5e7eb' }}>
                   {/* Empty left space for alignment */}
                   <div></div>
-                  
+
                   {/* Center: Title */}
                   <div className="flex flex-col items-center">
-                    <h3 style={{ 
-                      fontFamily: 'Inter, sans-serif', 
-                      fontSize: '18px', 
-                      fontWeight: 700, 
+                    <h3 style={{
+                      fontFamily: 'Inter, sans-serif',
+                      fontSize: '18px',
+                      fontWeight: 700,
                       color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
                       textAlign: 'center'
                     }}>
                       Swap Columns
                     </h3>
-                    <p style={{ 
-                      fontFamily: 'Inter, sans-serif', 
-                      fontSize: '12px', 
+                    <p style={{
+                      fontFamily: 'Inter, sans-serif',
+                      fontSize: '12px',
                       color: '#64748b',
                       marginTop: '4px',
                       textAlign: 'center'
@@ -3829,7 +3865,7 @@ export function WebinarDetailPage({
                       Exchange data between fields
                     </p>
                   </div>
-                  
+
                   {/* Right: Close button */}
                   <div className="flex justify-end">
                     <button
@@ -3962,7 +3998,7 @@ export function WebinarDetailPage({
                   >
                     Cancel
                   </button>
-                  
+
                   <button
                     onClick={() => {
                       if (swapField1 && swapField2) {
@@ -3998,6 +4034,7 @@ export function WebinarDetailPage({
             <ImportAttendeesModal
               isOpen={showImportModal}
               onClose={() => setShowImportModal(false)}
+              onImport={handleImport}
             />
           )}
 
@@ -4038,7 +4075,7 @@ export function WebinarDetailPage({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div 
+            <div
               className="px-5 py-3 border-b flex items-center justify-between"
               style={{ borderColor: theme === 'dark' ? '#374151' : '#e5e7eb' }}
             >
@@ -4102,22 +4139,22 @@ export function WebinarDetailPage({
                       <span>
                         {savedPresets.find(p => p.id === selectedPreset)?.name || 'Select Preset'}
                       </span>
-                      <ChevronUp 
-                        className="w-4 h-4 transition-transform" 
-                        style={{ 
+                      <ChevronUp
+                        className="w-4 h-4 transition-transform"
+                        style={{
                           transform: isPresetDropdownOpen ? 'rotate(0deg)' : 'rotate(180deg)',
                           color: theme === 'dark' ? '#9ca3af' : '#6b7280'
                         }}
                       />
                     </button>
-                    
+
                     {isPresetDropdownOpen && (
                       <div
                         className="absolute top-full left-0 w-full mt-1 rounded-lg border overflow-hidden z-50"
                         style={{
                           backgroundColor: theme === 'dark' ? '#1f2937' : 'white',
                           borderColor: theme === 'dark' ? '#374151' : '#e5e7eb',
-                          boxShadow: theme === 'dark' 
+                          boxShadow: theme === 'dark'
                             ? '0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3)'
                             : '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
                           maxHeight: '200px',
@@ -4133,7 +4170,7 @@ export function WebinarDetailPage({
                             }}
                             className="w-full px-3 py-2 transition-colors"
                             style={{
-                              backgroundColor: selectedPreset === preset.id 
+                              backgroundColor: selectedPreset === preset.id
                                 ? (theme === 'dark' ? '#374151' : '#f3f4f6')
                                 : 'transparent',
                               color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
@@ -4166,7 +4203,7 @@ export function WebinarDetailPage({
                     onClick={() => handleSetDefaultPreset(selectedPreset)}
                     className="px-3.5 py-2 rounded-lg transition-all border-2 whitespace-nowrap"
                     style={{
-                      background: selectedPreset === defaultPresetId 
+                      background: selectedPreset === defaultPresetId
                         ? 'linear-gradient(135deg, #22B573 0%, #1a9460 100%)'
                         : 'transparent',
                       color: selectedPreset === defaultPresetId ? 'white' : '#3b82f6',
@@ -4175,7 +4212,7 @@ export function WebinarDetailPage({
                       fontSize: '12px',
                       fontWeight: 600,
                       textAlign: 'center',
-                      boxShadow: selectedPreset === defaultPresetId 
+                      boxShadow: selectedPreset === defaultPresetId
                         ? '0 4px 6px -1px rgba(34, 181, 115, 0.3), 0 2px 4px -1px rgba(34, 181, 115, 0.2)'
                         : 'none',
                       flexShrink: 0,
@@ -4199,7 +4236,7 @@ export function WebinarDetailPage({
                     <button
                       onClick={() => handleDeletePreset(selectedPreset)}
                       className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-all border-2 border-transparent hover:border-red-200"
-                      style={{ 
+                      style={{
                         color: '#ef4444',
                         boxShadow: '0 2px 4px -1px rgba(239, 68, 68, 0.1)',
                         flexShrink: 0,
@@ -4226,7 +4263,7 @@ export function WebinarDetailPage({
                     Drag columns between lists • Reorder within Visible Columns
                   </span>
                 </div>
-                
+
                 <div className="grid grid-cols-2 gap-3">
                   {/* Left Column: Visible Columns */}
                   <div>
@@ -4242,11 +4279,11 @@ export function WebinarDetailPage({
                     >
                       Visible Columns ({Object.values(tempColumnVisibility).filter(v => v).length})
                     </label>
-                    <div 
+                    <div
                       className="border rounded-lg overflow-y-auto overflow-x-hidden"
                       onDragOver={handleDragOverList}
                       onDrop={handleDropInVisible}
-                      style={{ 
+                      style={{
                         borderColor: theme === 'dark' ? '#22B573' : '#22B573',
                         borderWidth: '2px',
                         maxHeight: '240px',
@@ -4256,9 +4293,9 @@ export function WebinarDetailPage({
                       {tempColumnOrder.filter(key => tempColumnVisibility[key]).map((columnKey, index) => {
                         const column = ALL_COLUMNS.find(col => col.key === columnKey);
                         if (!column) return null;
-                        
+
                         const isDragging = draggedColumn === columnKey;
-                        
+
                         return (
                           <div
                             key={columnKey}
@@ -4288,7 +4325,7 @@ export function WebinarDetailPage({
                             >
                               {index + 1}.
                             </span>
-                            
+
                             {/* Drag Handle */}
                             <div style={{ color: column.locked ? '#9ca3af' : '#64748b' }}>
                               {column.locked ? (
@@ -4353,11 +4390,11 @@ export function WebinarDetailPage({
                     >
                       Hidden Columns ({Object.values(tempColumnVisibility).filter(v => !v).length})
                     </label>
-                    <div 
+                    <div
                       className="border rounded-lg overflow-y-auto overflow-x-hidden"
                       onDragOver={handleDragOverList}
                       onDrop={handleDropInHidden}
-                      style={{ 
+                      style={{
                         borderColor: theme === 'dark' ? '#4b5563' : '#d1d5db',
                         borderWidth: '2px',
                         height: '240px',
@@ -4367,9 +4404,9 @@ export function WebinarDetailPage({
                       {tempColumnOrder.filter(key => !tempColumnVisibility[key]).map((columnKey) => {
                         const column = ALL_COLUMNS.find(col => col.key === columnKey);
                         if (!column) return null;
-                        
+
                         const isDragging = draggedColumn === columnKey;
-                        
+
                         return (
                           <div
                             key={columnKey}
@@ -4468,7 +4505,7 @@ export function WebinarDetailPage({
             </div>
 
             {/* Footer - Action Buttons */}
-            <div 
+            <div
               className="px-5 py-2.5 border-t flex items-center justify-between gap-3"
               style={{ borderColor: theme === 'dark' ? '#374151' : '#e5e7eb' }}
             >
@@ -4486,7 +4523,7 @@ export function WebinarDetailPage({
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset to Default
               </button>
-              
+
               <div className="flex items-center gap-2.5">
                 <button
                   onClick={() => setShowColumnCustomizer(false)}

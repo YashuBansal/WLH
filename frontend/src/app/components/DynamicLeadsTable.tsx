@@ -17,13 +17,13 @@ interface DynamicLeadsTableProps {
   columnVisibility: { [key: string]: boolean };
   sortColumn: string | null;
   sortDirection: 'asc' | 'desc';
-  resizingColumn: string | null;
+  resizingColumn: string | number | null;
   theme: string;
   indexOfFirstItem: number;
   sortedAttendees: any[];
   onSort: (column: string) => void;
-  onResizeStart: (e: React.MouseEvent, columnKey: string) => void;
-  onResizeDoubleClick: (columnKey: string) => void;
+  onResizeStart: (e: React.MouseEvent, columnKey: any) => void;
+  onResizeDoubleClick: (columnKey: any) => void;
   onDeleteClick: (id: number, code: string) => void;
 }
 
@@ -43,7 +43,7 @@ export function DynamicLeadsTable({
   onResizeDoubleClick,
   onDeleteClick
 }: DynamicLeadsTableProps) {
-  
+
   const renderTableCell = (column: ColumnConfig, attendee: any, serialNumber: number) => {
     const baseStyle = {
       fontFamily: 'Inter, sans-serif',
@@ -55,24 +55,59 @@ export function DynamicLeadsTable({
     switch (column.key) {
       case 'serialNo':
         return <span style={baseStyle}>{serialNumber}</span>;
-      
+
       case 'email':
         return <span style={baseStyle}>{attendee.email}</span>;
-      
+
       case 'phone':
         return <span style={baseStyle}>{attendee.phone}</span>;
-      
+
       case 'assignedTo':
         return <span style={baseStyle}>{attendee.assignedTo}</span>;
-      
+
       case 'firstName':
         return <span style={baseStyle}>{attendee.firstName}</span>;
-      
+
       case 'lastName':
         return <span style={baseStyle}>{attendee.lastName}</span>;
-      
+
       case 'status':
-        const statusColor = attendee.status === 'Active' ? '#22B573' : attendee.status === 'Pending' ? '#FF6B35' : attendee.status === 'Converted' ? '#3b82f6' : '#ef4444';
+        let statusColor = '#64748b'; // Default gray
+        switch (attendee.status) {
+          case 'Converted':
+          case 'Active':
+            statusColor = '#22B573'; // Green
+            break;
+          case 'Interested':
+          case 'Wants Demo':
+          case 'Need More Information':
+            statusColor = '#3b82f6'; // Blue
+            break;
+          case 'Follow-Up Required':
+          case 'Asked to Call Later':
+          case 'Parent/Spouse Spoke':
+          case 'Pending':
+            statusColor = '#f97316'; // Orange
+            break;
+          case 'Not Interested':
+          case 'Already Purchased':
+          case 'Do Not Call Again':
+          case 'Irrelevant Lead':
+          case 'Fake Lead':
+          case 'Wrong Number':
+          case 'Phone Number Invalid':
+          case 'Lost':
+            statusColor = '#ef4444'; // Red
+            break;
+          case 'Language Barrier':
+            statusColor = '#8b5cf6'; // Purple
+            break;
+          case 'Abusive/Misbehaved':
+            statusColor = '#000000'; // Black
+            break;
+          default:
+            statusColor = '#64748b'; // Gray
+        }
         return (
           <span
             className="px-3 py-1 rounded-full inline-block"
@@ -87,23 +122,23 @@ export function DynamicLeadsTable({
             {attendee.status}
           </span>
         );
-      
+
       case 'gender':
         return <span style={baseStyle}>{attendee.gender}</span>;
-      
+
       case 'location':
         return <span style={baseStyle}>{attendee.location}</span>;
-      
+
       case 'source':
         return <span style={baseStyle}>{attendee.source}</span>;
-      
+
       case 'dateTime':
         return (
           <span style={baseStyle}>
             {attendee.date} {attendee.time}
           </span>
         );
-      
+
       case 'tags':
         return (
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -144,7 +179,7 @@ export function DynamicLeadsTable({
             )}
           </div>
         );
-      
+
       case 'enrollments':
         return (
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -187,16 +222,16 @@ export function DynamicLeadsTable({
             )}
           </div>
         );
-      
+
       case 'registeredWebinars':
         return <span style={baseStyle}>{attendee.registeredWebinars}</span>;
-      
+
       case 'attendedWebinars':
         return <span style={baseStyle}>{attendee.attendedWebinars}</span>;
-      
+
       case 'pastWebinarDuration':
         return <span style={baseStyle}>{attendee.pastWebinarDuration}</span>;
-      
+
       case 'actions':
         return (
           <div className="flex items-center gap-2">
@@ -236,7 +271,7 @@ export function DynamicLeadsTable({
             </button>
           </div>
         );
-      
+
       default:
         return <span style={baseStyle}>—</span>;
     }
@@ -257,12 +292,12 @@ export function DynamicLeadsTable({
             const isHidden = !columnVisibility[column.key];
             const isActions = column.key === 'actions';
             const textColor = theme === 'dark' ? '#f1f5f9' : '#1e293b';
-            
+
             return (
-              <th 
+              <th
                 key={column.key}
-                className="px-3 py-3 text-left" 
-                style={{ 
+                className="px-3 py-3 text-left"
+                style={{
                   width: `${columnWidths[column.widthKey]}px`,
                   ...(isActions && {
                     position: 'sticky',
@@ -276,7 +311,7 @@ export function DynamicLeadsTable({
                 {!isHidden && (
                   <>
                     {isSortable ? (
-                      <div 
+                      <div
                         className="flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity"
                         onClick={() => onSort(column.dataKey)}
                       >
@@ -311,10 +346,10 @@ export function DynamicLeadsTable({
       </thead>
       <tbody>
         {attendees.map((attendee, index) => {
-          const serialNumber = sortDirection === 'desc' 
+          const serialNumber = sortDirection === 'desc'
             ? sortedAttendees.length - (indexOfFirstItem + index)
             : indexOfFirstItem + index + 1;
-          
+
           return (
             <tr
               key={attendee.id}
@@ -326,9 +361,9 @@ export function DynamicLeadsTable({
             >
               {columns.map((column) => {
                 const isHidden = !columnVisibility[column.key];
-                
+
                 return (
-                  <td 
+                  <td
                     key={`${attendee.id}-${column.key}`}
                     className="px-3 py-3"
                     style={{

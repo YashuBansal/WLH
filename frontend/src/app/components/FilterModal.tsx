@@ -6,7 +6,7 @@ import {
   DialogDescription,
 } from "./ui/dialog";
 
-import { ChevronUp, Star, X, Plus, Trash2 } from "lucide-react";
+import { ChevronUp, Star, X, Plus, Trash2, Search, CheckIcon } from "lucide-react";
 
 import { useState, useRef, useEffect } from "react";
 
@@ -313,11 +313,34 @@ export function FilterModal({
   // Status options
 
   const statusOptions = [
-    "Active",
-    "Pending",
+    "Interested",
+    "Not Interested",
+    "Follow-Up Required",
     "Converted",
-    "Lost",
+    "Asked to Call Later",
+    "Need More Information",
+    "Parent/Spouse Spoke",
+    "Language Barrier",
+    "Already Purchased",
+    "Wants Demo",
+    "Number Busy",
+    "Switched Off",
+    "Not Reachable / No Network",
+    "No Answer",
+    "Call Disconnected Immediately",
+    "Phone Number Invalid",
+    "Wrong Number",
+    "Fake Lead",
+    "Do Not Call Again",
+    "Abusive/Misbehaved",
+    "Technical Issue During Call",
+    "Irrelevant Lead"
   ];
+
+  const [statusSearch, setStatusSearch] = useState("");
+  const filteredStatusOptions = statusOptions.filter(opt => 
+    opt.toLowerCase().includes(statusSearch.toLowerCase())
+  );
 
   // Gender options
 
@@ -364,19 +387,20 @@ export function FilterModal({
   // Calculate dropdown position
 
   const calculateDropPosition = (
-    ref: React.RefObject<HTMLDivElement>,
+    ref: React.RefObject<HTMLDivElement | null>,
   ) => {
     if (!ref.current) return true;
 
     const rect = ref.current.getBoundingClientRect();
-
     const spaceBelow = window.innerHeight - rect.bottom;
-
     const spaceAbove = rect.top;
 
-    // Dropdown needs ~200px, if not available below, show above
-
-    return spaceBelow >= 220 || spaceBelow > spaceAbove;
+    // Prefer downward opening unless space below is very small (< 180px)
+    // AND there's significantly more space above.
+    if (spaceBelow < 180 && spaceAbove > spaceBelow) {
+      return false; // Open UP
+    }
+    return true; // Open DOWN
   };
 
   // Update position when dropdowns open
@@ -812,125 +836,91 @@ export function FilterModal({
 
                 {isStatusDropdownOpen && (
                   <div
-                    className="absolute left-0 right-0 rounded-lg border overflow-hidden shadow-lg z-10"
+                    className="absolute left-0 right-0 rounded-xl border overflow-hidden shadow-2xl z-50 flex flex-col"
                     style={{
-                      backgroundColor:
-                        theme === "dark" ? "#374151" : "white",
-
-                      borderColor:
-                        theme === "dark"
-                          ? "#4b5563"
-                          : "#e5e7eb",
-
-                      maxHeight: "200px",
-
-                      overflowY: "auto",
-
+                      backgroundColor: theme === "dark" ? "#1f2937" : "white",
+                      borderColor: theme === "dark" ? "#374151" : "#e5e7eb",
+                      maxHeight: "320px",
                       ...(statusDropPosition
-                        ? { top: "100%", marginTop: "4px" }
+                        ? { top: "100%", marginTop: "8px" }
                         : {
                             bottom: "100%",
-                            marginBottom: "4px",
+                            marginBottom: "8px",
                           }),
                     }}
                   >
-                    {/* Select All / Clear All */}
+                    {/* Search Bar */}
+                    <div className="p-2 border-b" style={{ borderColor: theme === "dark" ? "#374151" : "#f1f5f9" }}>
+                      <div className="relative">
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                        <input
+                          type="text"
+                          placeholder="Search statuses..."
+                          className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border outline-none focus:ring-1 focus:ring-blue-500"
+                          style={{
+                            backgroundColor: theme === "dark" ? "#111827" : "#f9fafb",
+                            borderColor: theme === "dark" ? "#374151" : "#e5e7eb",
+                            color: theme === "dark" ? "#f1f5f9" : "#1e293b",
+                          }}
+                          value={statusSearch}
+                          onChange={(e) => setStatusSearch(e.target.value)}
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </div>
+                    </div>
 
+                    {/* Actions Bar */}
                     <div
-                      className="px-3 py-2 border-b"
+                      className="px-3 py-2 border-b flex justify-between items-center"
                       style={{
-                        borderColor:
-                          theme === "dark"
-                            ? "#4b5563"
-                            : "#e5e7eb",
+                        backgroundColor: theme === "dark" ? "#111827" : "#f9fafb",
+                        borderColor: theme === "dark" ? "#374151" : "#f1f5f9",
                       }}
                     >
                       <button
                         type="button"
-                        onClick={() => {
-                          if (
-                            filterStatus.length ===
-                            statusOptions.length
-                          ) {
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (filterStatus.length === statusOptions.length) {
                             setFilterStatus([]);
                           } else {
                             setFilterStatus([...statusOptions]);
                           }
                         }}
-                        className="transition-colors"
-                        style={{
-                          color: "#22B573",
-
-                          fontFamily: "Inter, sans-serif",
-
-                          fontSize: "12px",
-
-                          fontWeight: 600,
-
-                          background: "none",
-
-                          border: "none",
-
-                          cursor: "pointer",
-
-                          padding: 0,
-
-                          textAlign: "left",
-                        }}
+                        className="text-[11px] font-bold text-blue-500 hover:text-blue-600 transition-colors"
                       >
-                        {filterStatus.length ===
-                        statusOptions.length
-                          ? "Clear All"
-                          : "Select All"}
+                        {filterStatus.length === statusOptions.length ? "Deselect All" : "Select All"}
                       </button>
+                      <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">
+                        {filterStatus.length} Selected
+                      </span>
                     </div>
 
-                    {statusOptions.map((status) => (
-                      <label
-                        key={status}
-                        className="w-full px-3 py-2 transition-colors flex items-center gap-2 cursor-pointer"
-                        style={{
-                          backgroundColor: "transparent",
-
-                          color:
-                            theme === "dark"
-                              ? "#f1f5f9"
-                              : "#1e293b",
-
-                          fontFamily: "Inter, sans-serif",
-
-                          fontSize: "13px",
-
-                          fontWeight: 400,
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor =
-                            theme === "dark"
-                              ? "#4b5563"
-                              : "#f9fafb";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor =
-                            "transparent";
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={filterStatus.includes(
-                            status,
-                          )}
-                          onChange={() => toggleStatus(status)}
-                          className="w-4 h-4 rounded"
-                          style={{
-                            accentColor: "#22B573",
-
-                            cursor: "pointer",
-                          }}
-                        />
-
-                        {status}
-                      </label>
-                    ))}
+                    {/* Options List */}
+                    <div className="overflow-y-auto custom-scrollbar flex-1">
+                      {filteredStatusOptions.length === 0 ? (
+                        <div className="p-4 text-center text-gray-400 text-xs">No matching statuses</div>
+                      ) : (
+                        filteredStatusOptions.map((status) => (
+                          <label
+                            key={status}
+                            className="w-full px-3 py-2 flex items-center gap-3 cursor-pointer transition-all hover:bg-black/5 dark:hover:bg-white/5"
+                            style={{ color: theme === "dark" ? "#cbd5e1" : "#334155" }}
+                          >
+                            <div className="relative flex items-center justify-center">
+                              <input
+                                type="checkbox"
+                                checked={filterStatus.includes(status)}
+                                onChange={() => toggleStatus(status)}
+                                className="peer h-4 w-4 cursor-pointer appearance-none rounded border border-slate-300 checked:bg-blue-600 checked:border-blue-600 transition-all"
+                              />
+                              <CheckIcon className="absolute w-3 h-3 text-white scale-0 peer-checked:scale-100 transition-transform pointer-events-none" />
+                            </div>
+                            <span className="text-sm font-medium">{status}</span>
+                          </label>
+                        ))
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

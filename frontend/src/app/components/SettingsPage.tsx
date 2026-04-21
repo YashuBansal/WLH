@@ -131,7 +131,7 @@ export function SettingsPage() {
         )}
 
         <div className="flex-1 overflow-y-auto custom-scrollbar">
-          <AnimatePresence mode="wait">
+          <AnimatePresence>
             {currentSection && (
               <motion.div
                 key={currentSection}

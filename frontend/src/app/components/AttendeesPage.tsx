@@ -232,31 +232,84 @@ export function AttendeesPage({ isSidebarCollapsed }: { isSidebarCollapsed: bool
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>(null);
 
+  // Add Note Form State
+  const [addNoteForm, setAddNoteForm] = useState({
+    phoneNumber: '',
+    status: 'Interested',
+    note: '',
+    durationMin: '00',
+    durationSec: '20'
+  });
+  const [isAddNoteStatusOpen, setIsAddNoteStatusOpen] = useState(false);
+  const [isAddNotePhoneOpen, setIsAddNotePhoneOpen] = useState(false);
+  const [statusSearch, setStatusSearch] = useState('');
+  const [statusDropPosition, setStatusDropPosition] = useState(true); // true = down, false = up
+  const [phoneDropPosition, setPhoneDropPosition] = useState(true);
+  const addNoteStatusRef = React.useRef<HTMLDivElement>(null);
+  const addNotePhoneRef = React.useRef<HTMLDivElement>(null);
+
+  const calculateDropPosition = (ref: React.RefObject<HTMLDivElement | null>) => {
+    if (!ref.current) return true;
+    const rect = ref.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    return spaceBelow > 350 || spaceBelow > spaceAbove;
+  };
+
+  useEffect(() => {
+    if (isAddNoteStatusOpen) setStatusDropPosition(calculateDropPosition(addNoteStatusRef));
+    if (isAddNotePhoneOpen) setPhoneDropPosition(calculateDropPosition(addNotePhoneRef));
+  }, [isAddNoteStatusOpen, isAddNotePhoneOpen]);
+
+  useEffect(() => {
+    if (selectedAttendee) {
+      setAddNoteForm(prev => ({
+        ...prev,
+        phoneNumber: selectedAttendee.phones[0]?.number || '',
+        status: selectedAttendee.salesStatus
+      }));
+    }
+  }, [selectedAttendee]);
+
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (addNoteStatusRef.current && !addNoteStatusRef.current.contains(event.target as Node)) {
+        setIsAddNoteStatusOpen(false);
+      }
+      if (addNotePhoneRef.current && !addNotePhoneRef.current.contains(event.target as Node)) {
+        setIsAddNotePhoneOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   // Advanced Filter Logic
   const [filterLogic, setFilterLogic] = useState<'AND' | 'OR'>('AND');
   const [filterConditions, setFilterConditions] = useState<FilterCondition[]>([
     { id: 1, field: 'email', operator: 'contains', value: '', include: true }
   ]);
 
-  // Fetch logs when modal opens
+  // Fetch logs when View Details or Logs modal opens
   useEffect(() => {
-    if (isLogsModalOpen && selectedAttendee) {
+    if ((isViewDetailsOpen || isLogsModalOpen) && selectedAttendee) {
       const loadLogs = async () => {
         setIsLogsLoading(true);
         try {
           const data = await fetchAttendeeLogs(selectedAttendee.id);
           setLogs(data);
         } catch (err) {
-          toast.error("Failed to load attendee logs");
+          toast.error("Failed to load interaction history");
         } finally {
           setIsLogsLoading(false);
         }
       };
       loadLogs();
-    } else if (!isLogsModalOpen) {
+    } else if (!isViewDetailsOpen && !isLogsModalOpen) {
       setLogs([]);
     }
-  }, [isLogsModalOpen, selectedAttendee]);
+  }, [isViewDetailsOpen, isLogsModalOpen, selectedAttendee]);
 
   // Preset State
   const [savedPresets, setSavedPresets] = useState<Preset[]>([
@@ -590,14 +643,38 @@ export function AttendeesPage({ isSidebarCollapsed }: { isSidebarCollapsed: bool
 
   const getBadgeColor = (status: string) => {
     switch (status) {
-      case 'Converted': case 'Called':
+      case 'Converted': 
+      case 'Called':
         return { bg: 'rgba(34, 181, 115, 0.15)', text: '#22B573', border: 'rgba(34, 181, 115, 0.3)' };
-      case 'In Progress': case 'Pending':
+      case 'Interested':
+      case 'Wants Demo':
+      case 'Need More Information':
         return { bg: 'rgba(59, 130, 246, 0.15)', text: '#3b82f6', border: 'rgba(59, 130, 246, 0.3)' };
-      case 'Not Interested': case 'Unreachable':
-        return { bg: 'rgba(100, 116, 139, 0.15)', text: '#64748b', border: 'rgba(100, 116, 139, 0.3)' };
-      default:
+      case 'Follow-Up Required':
+      case 'Asked to Call Later':
+      case 'Parent/Spouse Spoke':
         return { bg: 'rgba(249, 115, 22, 0.15)', text: '#f97316', border: 'rgba(249, 115, 22, 0.3)' };
+      case 'Not Interested':
+      case 'Already Purchased':
+      case 'Do Not Call Again':
+      case 'Irrelevant Lead':
+      case 'Fake Lead':
+      case 'Wrong Number':
+      case 'Phone Number Invalid':
+        return { bg: 'rgba(239, 68, 68, 0.15)', text: '#ef4444', border: 'rgba(239, 68, 68, 0.3)' };
+      case 'Number Busy':
+      case 'Switched Off':
+      case 'Not Reachable / No Network':
+      case 'No Answer':
+      case 'Call Disconnected Immediately':
+      case 'Technical Issue During Call':
+        return { bg: 'rgba(100, 116, 139, 0.15)', text: '#64748b', border: 'rgba(100, 116, 139, 0.3)' };
+      case 'Language Barrier':
+        return { bg: 'rgba(139, 92, 246, 0.15)', text: '#8b5cf6', border: 'rgba(139, 92, 246, 0.3)' };
+      case 'Abusive/Misbehaved':
+        return { bg: 'rgba(0, 0, 0, 0.15)', text: '#000000', border: 'rgba(0, 0, 0, 0.3)' };
+      default:
+        return { bg: 'rgba(100, 116, 139, 0.15)', text: '#64748b', border: 'rgba(100, 116, 139, 0.3)' };
     }
   };
 
@@ -1474,29 +1551,58 @@ export function AttendeesPage({ isSidebarCollapsed }: { isSidebarCollapsed: bool
                           <ExternalLink className="w-4 h-4 text-gray-500 cursor-pointer hover:text-gray-700" />
                         </div>
 
-                        <div className="p-4 space-y-4">
-                          <div className="border rounded-lg overflow-hidden shadow-sm" style={{ borderColor: theme === 'dark' ? '#334155' : '#e2e8f0' }}>
-                            <div className="p-3 bg-blue-50/50 dark:bg-blue-900/10 flex flex-wrap justify-between gap-y-2 text-xs border-b" style={{ borderColor: theme === 'dark' ? '#334155' : '#e2e8f0' }}>
-                              <div className="space-y-1">
-                                <div className="font-bold" style={{ color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>Note 1</div>
-                                <div className="flex gap-2"><span className="text-gray-500 font-medium">Status:</span><span className="text-purple-600 font-medium bg-purple-100 dark:bg-purple-900/30 px-1.5 rounded">{selectedAttendee.salesStatus}</span></div>
-                                <div className="flex gap-2"><span className="text-gray-500 font-medium">Phone Number:</span><span className="text-purple-600 font-medium">{selectedAttendee.phones[0].number}</span></div>
-                              </div>
-                              <div className="space-y-1 text-right">
-                                <div className="flex justify-end gap-2"><span className="text-gray-500 font-medium">Date:</span><span className="text-blue-600 font-medium bg-blue-100 dark:bg-blue-900/30 px-1.5 rounded">09/09/2025 08:43:09 PM</span></div>
-                                <div className="flex justify-end gap-2"><span className="text-gray-500 font-medium">Call Duration:</span><span className="text-green-600 font-medium bg-green-100 dark:bg-green-900/30 px-1.5 rounded">00:20</span></div>
-                              </div>
+                        <div className="p-4 space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar">
+                          {isLogsLoading ? (
+                            <div className="flex flex-col items-center justify-center py-10 space-y-3">
+                              <RotateCcw className="w-8 h-8 text-blue-500 animate-spin" />
+                              <p className="text-sm font-medium text-gray-500">Loading notes...</p>
                             </div>
-                            <div className="p-3 bg-white dark:bg-slate-800">
-                              <div className="text-xs mb-2 flex gap-2 items-center">
-                                <span className="font-bold text-gray-700 dark:text-gray-300">Created By:</span>
-                                <span className="bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 px-2 py-0.5 rounded-md font-medium">WLH DEMO AC ( ADMIN )</span>
-                              </div>
-                              <div className="bg-gray-50 dark:bg-slate-900 p-3 rounded-md text-sm border" style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb', color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>
-                                Kuch Bhi
-                              </div>
+                          ) : logs.filter(l => l.action === 'Note').length === 0 ? (
+                            <div className="text-center py-10 border-2 border-dashed rounded-xl" style={{ borderColor: theme === 'dark' ? '#334155' : '#e2e8f0' }}>
+                              <FileText className="w-10 h-10 text-gray-300 mx-auto mb-2" />
+                              <p className="text-sm font-medium text-gray-500">No notes found for this lead</p>
+                              <p className="text-xs text-gray-400 mt-1">Add your first interaction note on the right</p>
                             </div>
-                          </div>
+                          ) : (
+                            logs.filter(l => l.action === 'Note').map((noteLog, index) => {
+                              // Details format: "Note added with status: Converted. Phone: +91 9876543210. Call duration: 00:20. Description: My Note"
+                              const statusMatch = noteLog.details.match(/status: ([^.]+)/);
+                              const phoneMatch = noteLog.details.match(/Phone: ([^.]+)/);
+                              const durationMatch = noteLog.details.match(/duration: ([^.]+)/);
+                              const descMatch = noteLog.details.match(/Description: (.*)/);
+                              
+                              const status = statusMatch ? statusMatch[1] : 'Unknown';
+                              const phone = phoneMatch ? phoneMatch[1] : 'N/A';
+                              const duration = durationMatch ? durationMatch[1] : 'N/A';
+                              const description = descMatch ? descMatch[1] : noteLog.details;
+
+                              return (
+                                <div key={noteLog.id} className="border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow" style={{ borderColor: theme === 'dark' ? '#334155' : '#e2e8f0' }}>
+                                  <div className="p-3 bg-blue-50/30 dark:bg-blue-900/10 flex flex-wrap justify-between gap-y-2 text-[11px] border-b" style={{ borderColor: theme === 'dark' ? '#334155' : '#e2e8f0' }}>
+                                    <div className="space-y-1.5">
+                                      <div className="font-bold flex items-center gap-2" style={{ color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>
+                                        <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+                                        Note {logs.filter(l => l.action === 'Note').length - index}
+                                      </div>
+                                      <div className="flex flex-col gap-1.5">
+                                        <div className="flex gap-2"><span className="text-gray-500 font-semibold w-12">Status:</span><span className="font-bold px-1.5 rounded" style={{ backgroundColor: getBadgeColor(status).bg, color: getBadgeColor(status).text }}>{status}</span></div>
+                                        <div className="flex gap-2"><span className="text-gray-500 font-semibold w-12">Phone:</span><span className="text-blue-600 dark:text-blue-400 font-bold">{phone}</span></div>
+                                      </div>
+                                    </div>
+                                    <div className="space-y-1.5 text-right">
+                                      <div className="flex justify-end gap-2"><span className="text-gray-500 font-semibold">Date:</span><span className="text-slate-600 dark:text-slate-400 font-bold">{noteLog.date}</span></div>
+                                      <div className="flex justify-end gap-2"><span className="text-gray-500 font-semibold">Duration:</span><span className="text-green-600 font-bold bg-green-100/50 dark:bg-green-900/20 px-1.5 rounded">{duration}</span></div>
+                                    </div>
+                                  </div>
+                                  <div className="p-3 bg-white dark:bg-slate-800">
+                                    <div className="bg-gray-50 dark:bg-slate-900/50 p-3 rounded-lg text-[13px] leading-relaxed border italic" style={{ borderColor: theme === 'dark' ? '#334155' : '#f1f5f9', color: theme === 'dark' ? '#cbd5e1' : '#475569' }}>
+                                      "{description}"
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1562,46 +1668,183 @@ export function AttendeesPage({ isSidebarCollapsed }: { isSidebarCollapsed: bool
                       </div>
 
                       {/* Add Note Form */}
-                      <div className="border rounded-lg bg-white dark:bg-slate-800" style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb' }}>
-                        <div className="p-4 border-b font-bold bg-gray-50 dark:bg-slate-900 rounded-t-lg text-sm" style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb', color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>
+                      <div className="border rounded-xl bg-white dark:bg-slate-800 shadow-sm" style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb' }}>
+                        <div className="p-4 border-b font-bold bg-gray-50 dark:bg-slate-900 rounded-t-xl text-sm" style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb', color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>
                           Add Note
                         </div>
-                        <div className="p-5 space-y-4">
-                          <div>
-                            <label className="block text-sm mb-1.5 font-medium" style={{ color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>Phone Number</label>
-                            <select className="w-full p-2.5 rounded-md border text-sm focus:ring-2 focus:ring-blue-500 appearance-none cursor-pointer" style={inputStyle}>
-                              {selectedAttendee.phones.map((p, idx) => (
-                                <option key={idx} value={p.number}>{p.number}</option>
-                              ))}
-                            </select>
+                        <div className="p-5 space-y-5">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {/* Phone Number Dropdown */}
+                            <div className="relative" ref={addNotePhoneRef}>
+                              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 ml-1">Phone Number</label>
+                              <button
+                                onClick={() => setIsAddNotePhoneOpen(!isAddNotePhoneOpen)}
+                                className="w-full flex items-center justify-between p-2.5 rounded-lg border text-sm transition-all hover:border-blue-400 bg-white dark:bg-slate-900"
+                                style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb', color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}
+                              >
+                                <span>{addNoteForm.phoneNumber}</span>
+                                <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isAddNotePhoneOpen ? 'rotate-180' : ''}`} />
+                              </button>
+                              
+                              <AnimatePresence>
+                                {isAddNotePhoneOpen && (
+                                  <motion.div
+                                    initial={{ opacity: 0, y: phoneDropPosition ? -10 : 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: phoneDropPosition ? -10 : 10 }}
+                                    className={`absolute left-0 right-0 mt-2 rounded-xl border bg-white dark:bg-slate-900 shadow-2xl z-[60] overflow-hidden ${phoneDropPosition ? 'top-full' : 'bottom-full mb-4'}`}
+                                    style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb' }}
+                                  >
+                                    <div className="max-h-[200px] overflow-y-auto custom-scrollbar">
+                                      {selectedAttendee.phones.map((p, idx) => (
+                                        <button
+                                          key={idx}
+                                          className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors"
+                                          style={{ color: theme === 'dark' ? '#cbd5e1' : '#334155' }}
+                                          onClick={() => {
+                                            setAddNoteForm({ ...addNoteForm, phoneNumber: p.number });
+                                            setIsAddNotePhoneOpen(false);
+                                          }}
+                                        >
+                                          {p.number}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+                            </div>
+
+                            {/* Status Dropdown */}
+                            <div className="relative" ref={addNoteStatusRef}>
+                              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 ml-1">Status</label>
+                              <button
+                                onClick={() => setIsAddNoteStatusOpen(!isAddNoteStatusOpen)}
+                                className="w-full flex items-center justify-between p-2.5 rounded-lg border text-sm transition-all hover:border-blue-400 bg-white dark:bg-slate-900"
+                                style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb', color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <div className="w-2 h-2 rounded-full" style={{ backgroundColor: getBadgeColor(addNoteForm.status).text }}></div>
+                                  {addNoteForm.status}
+                                </span>
+                                <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isAddNoteStatusOpen ? 'rotate-180' : ''}`} />
+                              </button>
+
+                              <AnimatePresence>
+                                {isAddNoteStatusOpen && (
+                                  <motion.div
+                                    initial={{ opacity: 0, y: statusDropPosition ? -10 : 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: statusDropPosition ? -10 : 10 }}
+                                    className={`absolute left-0 right-0 mt-2 rounded-xl border bg-white dark:bg-slate-900 shadow-2xl z-[60] overflow-hidden flex flex-col ${statusDropPosition ? 'top-full' : 'bottom-full mb-4'}`}
+                                    style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb', maxHeight: '300px' }}
+                                  >
+                                    <div className="p-2 border-b" style={{ borderColor: theme === 'dark' ? '#334155' : '#f1f5f9' }}>
+                                      <div className="relative">
+                                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+                                        <input
+                                          type="text"
+                                          placeholder="Search status..."
+                                          className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border outline-none focus:ring-1 focus:ring-blue-500"
+                                          style={{
+                                            backgroundColor: theme === 'dark' ? '#111827' : '#f9fafb',
+                                            borderColor: theme === 'dark' ? '#334155' : '#e5e7eb',
+                                            color: theme === 'dark' ? '#f1f5f9' : '#1e293b',
+                                          }}
+                                          value={statusSearch}
+                                          onChange={(e) => setStatusSearch(e.target.value)}
+                                          onClick={(e) => e.stopPropagation()}
+                                        />
+                                      </div>
+                                    </div>
+                                    <div className="overflow-y-auto custom-scrollbar flex-1">
+                                      {salesStatusOptions
+                                        .filter(opt => opt !== 'All Statuses' && opt.toLowerCase().includes(statusSearch.toLowerCase()))
+                                        .map((opt) => (
+                                          <button
+                                            key={opt}
+                                            className="w-full text-left px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-3"
+                                            style={{ color: theme === 'dark' ? '#cbd5e1' : '#334155' }}
+                                            onClick={() => {
+                                              setAddNoteForm({ ...addNoteForm, status: opt as any });
+                                              setIsAddNoteStatusOpen(false);
+                                              setStatusSearch('');
+                                            }}
+                                          >
+                                            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: getBadgeColor(opt).text }}></div>
+                                            {opt}
+                                          </button>
+                                        ))}
+                                    </div>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+                            </div>
                           </div>
 
-                          <div>
-                            <label className="block text-sm mb-1.5 font-medium" style={{ color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>Status</label>
-                            <select className="w-full p-2.5 rounded-md border text-sm focus:ring-2 focus:ring-blue-500 appearance-none cursor-pointer" style={inputStyle}>
-                              <option>Not Interested</option>
-                              <option>Converted</option>
-                              <option>Follow Up</option>
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-sm mb-1.5 font-medium" style={{ color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>Call Duration <span className="text-xs text-gray-500 font-normal">(min : sec)</span></label>
-                            <div className="flex items-center gap-3">
-                              <input type="text" defaultValue="00" className="w-16 p-2.5 text-center rounded-md border text-sm focus:ring-2 focus:ring-blue-500" style={inputStyle} />
-                              <span className="font-bold text-gray-500">:</span>
-                              <input type="text" defaultValue="20" className="w-16 p-2.5 text-center rounded-md border text-sm focus:ring-2 focus:ring-blue-500" style={inputStyle} />
+                          <div className="grid grid-cols-1 gap-4">
+                            <div>
+                              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 ml-1">Call Duration <span className="text-[10px] font-normal lowercase">(min : sec)</span></label>
+                              <div className="flex items-center gap-3">
+                                <input 
+                                  type="text" 
+                                  value={addNoteForm.durationMin} 
+                                  onChange={(e) => setAddNoteForm({...addNoteForm, durationMin: e.target.value})}
+                                  className="w-24 p-2.5 text-center rounded-lg border text-sm focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900" 
+                                  style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb', color: theme === 'dark' ? '#f8fafc' : '#1e293b' }} 
+                                />
+                                <span className="font-bold text-gray-400">:</span>
+                                <input 
+                                  type="text" 
+                                  value={addNoteForm.durationSec} 
+                                  onChange={(e) => setAddNoteForm({...addNoteForm, durationSec: e.target.value})}
+                                  className="w-24 p-2.5 text-center rounded-lg border text-sm focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900" 
+                                  style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb', color: theme === 'dark' ? '#f8fafc' : '#1e293b' }} 
+                                />
+                              </div>
                             </div>
                           </div>
 
                           <div>
-                            <label className="block text-sm mb-1.5 font-medium" style={{ color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}>Note</label>
-                            <textarea rows={4} className="w-full p-3 rounded-md border text-sm focus:ring-2 focus:ring-blue-500 resize-none" style={inputStyle}></textarea>
+                            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5 ml-1">Note Description</label>
+                            <textarea 
+                              rows={3} 
+                              value={addNoteForm.note}
+                              onChange={(e) => setAddNoteForm({...addNoteForm, note: e.target.value})}
+                              placeholder="Write lead interaction details here..."
+                              className="w-full p-3 rounded-xl border text-sm focus:ring-2 focus:ring-blue-500 resize-none bg-white dark:bg-slate-900" 
+                              style={{ borderColor: theme === 'dark' ? '#334155' : '#e5e7eb', color: theme === 'dark' ? '#f8fafc' : '#1e293b' }}
+                            ></textarea>
                           </div>
 
-                          <Button className="w-full py-6 rounded-md font-semibold text-white transition-all hover:opacity-90" style={{ backgroundColor: '#4f46e5' }}>
-                            Add Note
-                          </Button>
+                          <div className="pt-2">
+                            <Button 
+                              className="w-full py-6 rounded-xl font-bold text-white transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg flex items-center justify-center gap-2" 
+                              style={{ backgroundColor: '#4f46e5' }}
+                              onClick={() => {
+                                if (!addNoteForm.note.trim()) {
+                                  toast.error("Please add a note description");
+                                  return;
+                                }
+                                // Simulate saving
+                                toast.success("Note saved successfully!");
+                                // Add to history locally
+                                const newLog: AttendeeLog = {
+                                  id: `log-${Date.now()}`,
+                                  attendeeId: selectedAttendee?.id || '',
+                                  action: 'Note',
+                                  details: `Note added with status: ${addNoteForm.status}. Phone: ${addNoteForm.phoneNumber}. Call duration: ${addNoteForm.durationMin}:${addNoteForm.durationSec}. Description: ${addNoteForm.note}`,
+                                  date: new Date().toLocaleString()
+                                };
+                                setLogs([newLog, ...logs]);
+                                // Reset note but keep status/phone
+                                setAddNoteForm({ ...addNoteForm, note: '' });
+                              }}
+                            >
+                              <Save className="w-5 h-5" />
+                              SAVE INTERACTION NOTE
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </div>

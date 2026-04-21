@@ -7,7 +7,7 @@ export interface Attendee {
   reminderAssigned: string;
   salesAssigned: string;
   reminderStatus: 'Pending' | 'Called' | 'Unreachable';
-  salesStatus: 'Converted' | 'In Progress' | 'Not Interested';
+  salesStatus: 'Interested' | 'Not Interested' | 'Follow-Up Required' | 'Converted' | 'Asked to Call Later' | 'Need More Information' | 'Parent/Spouse Spoke' | 'Language Barrier' | 'Already Purchased' | 'Wants Demo' | 'Number Busy' | 'Switched Off' | 'Not Reachable / No Network' | 'No Answer' | 'Call Disconnected Immediately' | 'Phone Number Invalid' | 'Wrong Number' | 'Fake Lead' | 'Do Not Call Again' | 'Abusive/Misbehaved' | 'Technical Issue During Call' | 'Irrelevant Lead';
   registeredWebinars: number;
   attendedWebinars: number;
   location: string;
@@ -31,7 +31,7 @@ const mockAttendees: Attendee[] = [
     phones: [{ number: '7837420814', notesCount: 1 }, { number: '9876543210', notesCount: 3 }],
     email: 'amangupta1121@gmail.com', totalTimeInSession: '1h 45m',
     reminderAssigned: 'Rahul S.', salesAssigned: 'Priya P.',
-    reminderStatus: 'Called', salesStatus: 'In Progress',
+    reminderStatus: 'Called', salesStatus: 'Interested',
     registeredWebinars: 3, attendedWebinars: 2, location: 'Mumbai, IN',
     source: 'Facebook Ads', profession: 'Marketing Manager',
     tags: ['High Intent', 'Q2 Campaign'], enrollments: 1
@@ -166,7 +166,31 @@ const mockAttendees: Attendee[] = [
 export const availableTags = ['High Intent', 'Cold', 'VIP', 'Tech', 'Q2 Campaign', 'No Show', 'Follow Up Needed'];
 export const assignedToOptions = ['Any User', 'Rahul S.', 'Priya P.', 'Amit K.', 'Neha G.'];
 export const reminderStatusOptions = ['All Statuses', 'Pending', 'Called', 'Unreachable'];
-export const salesStatusOptions = ['All Statuses', 'Converted', 'In Progress', 'Not Interested'];
+export const salesStatusOptions = [
+  'All Statuses',
+  'Interested',
+  'Not Interested',
+  'Follow-Up Required',
+  'Converted',
+  'Asked to Call Later',
+  'Need More Information',
+  'Parent/Spouse Spoke',
+  'Language Barrier',
+  'Already Purchased',
+  'Wants Demo',
+  'Number Busy',
+  'Switched Off',
+  'Not Reachable / No Network',
+  'No Answer',
+  'Call Disconnected Immediately',
+  'Phone Number Invalid',
+  'Wrong Number',
+  'Fake Lead',
+  'Do Not Call Again',
+  'Abusive/Misbehaved',
+  'Technical Issue During Call',
+  'Irrelevant Lead'
+];
 
 export const fetchAttendees = async (): Promise<Attendee[]> => {
   // Simulate network delay
